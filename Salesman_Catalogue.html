@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="hi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5c4a">
+<title>SIJ Catalogue</title>
+<style>
+:root{--bg:#f6f4ee;--card:#fff;--ink:#1d2421;--mute:#69736e;--line:#e3e0d6;--brand:#0f5c4a;--brand2:#0b4538;--onbrand:#fff;--warn:#b4531a;--bad:#b3261e;--ok:#1b7a43;--chip:#ece8dc;--shadow:0 6px 24px rgba(20,40,30,.10)}
+@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b231f;--ink:#eef2ee;--mute:#9aa8a1;--line:#2c3732;--brand:#2fae8a;--brand2:#27957a;--onbrand:#04231a;--warn:#f0a56a;--bad:#ff8a80;--ok:#6fdc9a;--chip:#26312c;--shadow:0 6px 24px rgba(0,0,0,.4)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit;color:inherit}
+.hide{display:none!important}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--brand);color:var(--onbrand)}
+header .party{flex:1;min-width:0;text-align:left;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+header .party small{display:block;font-weight:400;opacity:.8;font-size:11px}
+.ibtn{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.16);font-size:20px;display:grid;place-items:center;position:relative}
+.badge{position:absolute;top:-4px;right:-4px;background:#e8590c;color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;padding:0 5px;display:grid;place-items:center;font-weight:700}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 8px}
+.pagehead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 2px 8px}
+.pagehead h1{font-size:22px;line-height:1.15;margin:0;text-wrap:balance}
+.pagehead .co{color:var(--mute);font-size:13px;margin-top:2px}
+.pos{color:var(--mute);font-size:13px;white-space:nowrap}
+.hero{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;position:relative;aspect-ratio:4/3;max-height:30vh;width:100%;display:grid;place-items:center}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;display:block}
+.ph{width:100%;height:100%;display:grid;place-items:center;text-align:center;padding:18px;color:var(--mute);background:repeating-linear-gradient(45deg,var(--chip),var(--chip) 10px,transparent 10px,transparent 20px)}
+.ph b{display:block;font-size:44px;color:var(--brand);letter-spacing:2px}
+.tags{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--brand);color:var(--onbrand)}
+.tag.exp{background:var(--warn);color:#fff}
+.tag.nop{background:#444;color:#fff}
+.sizes{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid transparent;border-radius:16px;padding:8px 10px;box-shadow:0 1px 0 var(--line)}
+.row.sel{border-color:var(--brand)}
+.row.out{opacity:.55}
+.row .th{width:54px;height:54px;border-radius:10px;overflow:hidden;background:#fff;flex:none;border:1px solid var(--line)}
+.row .th img{width:100%;height:100%;object-fit:contain}
+.row .nm{flex:1;min-width:0}
+.row .sz{font-weight:700;font-size:18px}
+.row .vr{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .st{font-size:12.5px;color:var(--ok)}
+.row .st.low{color:var(--warn)}.row .st.zero{color:var(--bad)}
+.step{display:flex;align-items:center;gap:4px;flex:none}
+.step button{width:46px;height:46px;border-radius:12px;background:var(--chip);font-size:24px;font-weight:700}
+.step button.plus{background:var(--brand);color:var(--onbrand)}
+.step .q{width:44px;text-align:center;font-weight:800;font-size:20px;border:0;background:none}
+.adm{display:flex;gap:6px;margin-top:6px;grid-column:1/-1}
+.adm button{padding:4px 10px;border-radius:99px;background:var(--chip);font-size:12.5px}
+.adm button.on{background:var(--brand);color:var(--onbrand)}
+.row.admrow{flex-wrap:wrap}
+.nav{display:flex;gap:10px;padding:8px 12px;background:var(--bg)}
+.nav button{flex:1;height:54px;border-radius:16px;background:var(--chip);font-weight:700;font-size:17px}
+.nav button.go{background:var(--brand);color:var(--onbrand);flex:1.4}
+.cartbar{margin:0 12px 10px;padding:12px 16px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.sheet .top{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--brand);color:var(--onbrand);font-weight:700;font-size:18px}
+.sheet .top .x{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.16);font-size:22px}
+.sheet .body{flex:1;overflow-y:auto;padding:12px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.search{width:100%;height:50px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 14px;margin-bottom:10px}
+.li{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:12px;border-radius:14px;background:var(--card);margin-bottom:8px;border:1px solid var(--line)}
+.li .th{width:46px;height:46px;border-radius:8px;overflow:hidden;background:#fff;flex:none;border:1px solid var(--line)}
+.li .th img{width:100%;height:100%;object-fit:contain}
+.li .t{flex:1;min-width:0}.li .t b{display:block}.li .t small{color:var(--mute)}
+.big{width:100%;height:60px;border-radius:16px;background:var(--ok);color:#fff;font-weight:800;font-size:19px;margin-top:10px}
+.big.alt{background:var(--chip);color:var(--ink);height:50px;font-size:16px;font-weight:700}
+.big[disabled]{opacity:.45}
+.login{margin:auto;width:min(380px,92vw);background:var(--card);padding:22px;border-radius:20px;box-shadow:var(--shadow)}
+.login h1{margin:0 0 4px}.login p{color:var(--mute);margin:0 0 14px}.login input{width:100%;height:50px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 14px;margin-bottom:10px}
+.err{color:var(--bad);margin:6px 0;min-height:20px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;max-width:90vw;text-align:center}
+.ord{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ord small{color:var(--mute)}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.opt label{flex:1}
+.opt input[type=checkbox]{width:24px;height:24px}
+.opt input[type=number]{width:80px;height:40px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:0 8px}
+.rules li{display:flex;gap:8px;align-items:center;padding:8px 0}
+.rules button{width:40px;height:40px;border-radius:10px;background:var(--chip)}
+.ver{text-align:center;color:var(--mute);font-size:11px;padding:6px}
+</style>
+</head><body>
+<div id="loginView" class="hide" style="flex:1;display:flex">
+  <form class="login" id="loginForm" autocomplete="on">
+    <h1>SIJ Catalogue</h1><p>Login karo</p>
+    <input id="em" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+    <div class="err" id="lerr"></div>
+    <button class="big" style="background:var(--brand);margin-top:0" type="submit">Login</button>
+  </form>
+</div>
+<div id="app" class="hide" style="flex:1;min-height:0;display:flex;flex-direction:column">
+  <header>
+    <button class="party" id="partyBtn"><small>Party</small><span id="partyName">Party chuno</span></button>
+    <button class="ibtn" id="searchBtn" aria-label="Khojo">🔍</button>
+    <button class="ibtn" id="cartBtn" aria-label="Order">🛒<span class="badge hide" id="cartBadge">0</span></button>
+    <button class="ibtn hide" id="admBtn" aria-label="Admin">⚙️</button>
+  </header>
+  <main id="main"></main>
+  <div class="cartbar hide" id="cartbar"></div>
+  <div class="nav"><button id="prevBtn">◀ Pehle wala</button><button id="nextBtn" class="go">Agla ▶</button></div>
+  <div class="ver" id="ver"></div>
+</div>
+<div id="sheets"></div>
+<div class="toast hide" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+const VER='catalogue v1 · 13 Dec 2026';
+const SBU='https://rgilkxycbiuaxrznihej.supabase.co',KEY='sb_publishable_INKIJTUdWemjzL5h0ezidA_tf04Zyv8';
+const DEMO=/[?&]demo/.test(location.search);
+const PARTIES=[["Shagun Medical & General Store","2026-11-30"],["MAA VAISHNO MEDICAL AND GENERAL STORE","2026-11-30"],["Golden Chemist & Super Market","2026-11-30"],["Wens Medico","2026-11-28"],["Unicare Plus Pharmacy & G.S.","2026-11-28"],["Rozana Medical & General Stores","2026-11-28"],["Raghav Ayurvedic Bhandar","2026-11-28"],["New Sandeep Medical Stores","2026-11-28"],["Laxmi Medical & G.S.","2026-11-28"],["Kinfolk Medical & General Store","2026-11-28"],["J S Medico","2026-11-28"],["Ummat Chemist & General Stores","2026-11-27"],["Shree Maharshi Ayurved","2026-11-27"],["Rakesh Medical & General Stores","2026-11-27"],["Om Chemist And General Store","2026-11-27"],["Namaha Medical","2026-11-27"],["Krishna Ayurvedic Bhandar","2026-11-27"],["Fatima Medical And General Store","2026-11-27"],["Bhavani Medical & General Stores","2026-11-27"],["Bazzar Pharmacy (Xx)","2026-11-27"],["PS MEDICAL AND GENERAL STORE","2026-11-26"],["Prime Chemist & Gen","2026-11-26"],["Ns Medical & General Stores","2026-11-26"],["Maharashtra Medical & General Stores","2026-11-26"],["JK MEDICAL & GENERL STORES","2026-11-26"],["C H Aman Medical & General Store","2026-11-26"],["BHARAT MEDICAL AND GENERAL STORE","2026-11-26"],["Aarzoo Medical & General Stores","2026-11-26"],["VAISHNAVI MEDICAL & GENERAL STORE","2026-11-25"],["New Elite Chemist And Super Market","2026-11-25"],["Narayan Medical & General Stores","2026-11-25"],["MAA CHAMUNDA","2026-11-25"],["Krishna Medical & General Stores","2026-11-25"],["Kala Medical & General Store","2026-11-25"],["Guru Medical Stores","2026-11-25"],["Chamunda Medical & G.S","2026-11-25"],["Yash Medical & General Stores","2026-11-24"],["Shree Venkatesh Medical & G.S.","2026-11-24"],["SHEETLA CHEMIST","2026-11-24"],["Saikripa Medical & General Stores","2026-11-24"],["Marhaba Medical & General Store","2026-11-24"],["Lakhi Medical & General Stores","2026-11-24"],["Ideal Medical","2026-11-24"],["Gayatri Medical Store","2026-11-24"],["Citrus Chemist","2026-11-24"],["AMBIKA MEDICAL & G.S. (INDRA NAGAR)","2026-11-24"],["TAKE CARE MEDICAL AND GENERAL STORE","2026-11-23"],["New Aryan Medical Stores","2026-11-23"],["Maheshwari Chemist & General Stores","2026-11-23"],["Kainam Medical & General Stores","2026-11-23"],["Hassan Chemist & General Stores","2026-11-23"],["Garib Nawaz Medical & General Store","2026-11-23"],["ELITE MEDICAL","2026-11-23"],["Carona Chemist","2026-11-23"],["Ashtavinayak Medical & General Store","2026-11-23"],["Ahmed Raza Medical & General Store","2026-11-23"],["R J CHEMIST & DRUGGIST","2026-11-21"],["Pradnyesh Chemist","2026-11-21"],["Maseeha Medical & General Store","2026-11-21"],["Ansh Medico","2026-11-21"],["Shree Bhagwati Medical Stores","2026-11-20"],["SHIFA MEDICAL STORES (JAVED)","2026-11-20"],["Health Forever Medical & G.S","2026-11-20"],["Avalon Medical","2026-11-20"],["Ashok Medical & G.S.","2026-11-20"],["Solanki Medical & General Stores","2026-11-19"],["Health Square Medical","2026-11-19"],["Hashmi Medical & General Stores","2026-11-19"],["Uday Medical Stores","2026-11-18"],["SAMMARTH MEDICAL","2026-11-18"],["Rahil Chemist","2026-11-18"],["Ravi Medical","2026-11-17"],["Raj Medical And General Stores","2026-11-17"],["Peoples Medico And General Store","2026-11-17"],["New Amaan Medical & General Stores","2026-11-17"],["Green Dot Pharmacy","2026-11-17"],["Ganesh Krupa Medical & G.S.","2026-11-17"],["Tirupati Medical & General Stores","2026-11-16"],["Muskaan Medical & General Stores","2026-11-16"],["Kenum Medico & General Store","2026-11-16"],["New Carona Chemist","2026-11-14"],["Bhagwati Medical Stores","2026-11-14"],["M A MEDICAL & GENERAL STORE","2026-11-13"],["Sainath Medical & General Stores","2026-11-12"],["Highness Medical & General Store","2026-11-12"],["Hari Om Medical & Gen.Store","2026-11-12"],["New Bharat Medico","2026-11-10"],["Medicare Medical & General Store","2026-11-10"],["Saraswati Medical&General Store","2026-11-07"],["Rai Medical & General Stores","2026-11-07"],["FAMOUS GENERAL STORE","2026-11-06"],["Pulse Medical And General Store","2026-11-04"],["Guruprasad Medical & General Store","2026-11-04"],["Siddhivinayak Medical & General Stores","2026-11-03"],["Shree Balaji Medical & General Stores","2026-11-02"],["Mahalaxmi Medical & More","2026-10-30"],["Chamunda Medical & General Stores","2026-10-29"],["Excel Medical & General Stores","2026-10-28"],["ASHAPURA MEDICAL & GENERAL STORE","2026-10-27"],["AMBIKA MEDICAL & GENERAL STORES (VILE PARLE [E])","2026-10-26"],["Rudra Medico","2026-10-24"],["Shree Balaji Medical & G.S","2026-10-22"],["New Maharaj Medical & General Store","2026-10-22"],["New Imdad Medical & Stores","2026-10-22"],["Hussain Medical","2026-10-22"],["Ahmed Medical","2026-10-20"],["Umar Medical","2026-10-19"],["Zidaa Chemist & Supermarket","2026-10-16"],["Vijay Medical & General Stores","2026-10-13"],["Pratik Medical & General Store","2026-10-08"],["Umar Medical And General Store","2026-09-14"],["Ain Biotech Private Ltd","2026-09-14"],["PRADYNRSH MEDICAL SUPER MART","2026-09-12"],["SOCIETY MEDICAL","2026-09-10"],["Pradhan Mantri Bhartiya Jan Aushadhi Kendra","2026-09-05"],["New Fatima Medical & General Stores","2026-08-29"],["I Foodies Fusion Twilight Llp","2026-08-26"],["Shraddha Medical Stores","2026-08-15"],["Mahalaxmi Medical","2026-08-12"],["SHIFA MEDICAL & GENERAL STORES (PREM NAGAR)","2026-07-31"],["ALFA MEDICAL","2026-07-29"],["Bhavani Trading Wholesale Traders","2026-07-24"],["New Parth Medical & General Store","2026-07-15"],["Sidra Medical & General Store","2026-07-14"],["Kamran Medical & General Store","2026-07-14"],["SAKSHAM AYURVEDIC AUSHADALAY","2026-07-11"],["AL HUDA MEDICAL","2026-05-18"],["Shree Chamunda Medical & General Store","2026-05-13"],["GOODLUCK MEDICAL & GENERAL STORES","2026-05-04"],["A1 BAKERY","2026-05-04"],["Star Plus Chemist & Druggist","2026-04-01"],["SAIFEE MEDICAL AND GENERAL STORE","2026-03-31"],["Adan Chemist & Druggist General Store","2026-03-19"],["Patel Medical","2026-02-16"],["The Health Mart","2026-02-11"],["Health Care","2026-02-04"],["Mimo Medical & General Stores","2026-01-22"],["RAJESH CHEMIST","2025-12-26"],["Amina Medical Stores","2025-12-26"],["Ravi Medicos","2025-12-20"],["RAMDEV MEDICAL & GENERAL STORES","2025-12-19"],["Global Chemist & General Stores","2025-12-18"],["Rudra Health Care","2025-12-15"],["Vijay Medical And General Store","2025-12-13"],["Shree Sai Baba Medical","2025-12-11"],["J P Medical","2025-12-11"],["Aayesha Medical Store","2025-12-11"],["J.P. Medical & General Store","2025-12-04"],["Shriya Medical & General Stores","2025-11-27"],["Adarsh Medical & General Stores","2025-11-27"],["Shree Sai Medical","2025-11-18"],["MEDIPAWS MEDICAL & ESSENTIAL STORE","2025-11-17"],["Mahalaxmi Medical & Gen.Stores","2025-11-05"],["Ahmed Medico","2025-11-04"],["New Global Care Medical & General Store","2025-10-23"],["Any Time Medical Llp","2025-10-14"],["BHAGWATI MEDICAL & GENERAL STORES","2025-10-02"],["FULL LIFE MEDICALAND GENERAL STORE","2025-09-26"],["Healthcare Medical Store","2025-09-17"],["ROYAL MEDICAL AND GENERAL STORE","2025-09-15"],["Laxmi Medical & General Stores","2025-09-06"],["Welcome Store","2025-06-27"],["Universe Generic Plus Pharma","2025-06-27"],["Tashkent Medical & General Stores","2025-06-27"],["Staywell Pharma","2025-06-27"],["Sirvi Medical And General Store","2025-06-27"],["Shweta Medical & General Store","2025-06-27"],["Shri Samarth Collection","2025-06-27"],["Shrinath Medical & General Store","2025-06-27"],["Shree Rajeshwar Medical Stores","2025-06-27"],["Shree Ganesh Medical & G.S.","2025-06-27"],["Shree Bharat Medical & General Stores","2025-06-27"],["Shiv Chemist","2025-06-27"],["Sheetal Stores","2025-06-27"],["Royal Chemist & General Store","2025-06-27"],["Real Super Market","2025-06-27"],["Ravindra Medical & General Store","2025-06-27"],["Prabhat Medico & General Store","2025-06-27"],["Pink Beauty Shop","2025-06-27"],["Noor Medical & General Stores","2025-06-27"],["Nikunj Enterprises","2025-06-27"],["New Jolly Medical & General Stores","2025-06-27"],["New Chamunda Medical Store","2025-06-27"],["National Chemist","2025-06-27"],["Mumbai Chemist And General Store","2025-06-27"],["Milan Chemist","2025-06-27"],["Metro Chemist & General Stores","2025-06-27"],["Medi Pharmacy","2025-06-27"],["Medilife Medical And General Store","2025-06-27"],["Mahadev Medical & G.S","2025-06-27"],["Lucky Stores","2025-06-27"],["Lucky Soap Depot","2025-06-27"],["Krishna Medico (F)","2025-06-27"],["Kinjal Collection","2025-06-27"],["Karan Medical & General Stores","2025-06-27"],["Kalyanji Bhawanji","2025-06-27"],["Kalpataru Medical & General Store","2025-06-27"],["Jyoti Medical & General Stores","2025-06-27"],["Hira Novelty","2025-06-27"],["Hari Om Traders","2025-06-27"],["Gulab Medical & General Stores","2025-06-27"],["Durga Art Cosmetic Nx","2025-06-27"],["Diplomat Chemist","2025-06-27"],["Davai 24/7 Medical Stores","2025-06-27"],["Chauhan Medical & General Stores","2025-06-27"],["Care Plus Medical & General Stores","2025-06-27"],["Bombay Medical & General Stores","2025-06-27"],["Axon Chemist","2025-06-27"],["ASHADEEP MEDICAL","2025-06-27"],["Arihant Novelty","2025-06-27"],["Aradhana Medicals","2025-06-27"],["A Mart Super Market","2025-06-27"],["Alynza Chemist And Druggist","2025-06-27"],["Sample Customer","2025-06-26"],["Yashvi Super Market",""],["Welcome Enterprises",""],["Vishak Medical & General Store",""],["Vinayak Medical & General Store",""],["Vidarbh Medical & General Stores",""],["Vansh Medical & General Store",""],["Tisha Medical & General Stores",""],["Tej Pharma Medical & General Stores",""],["Tashkent Medical & General Stores",""],["Tanvi Super Market",""],["Surya Stationers",""],["Super Medical & General Stores",""],["Stationery Hub",""],["Shri Ram Medical (Kabir Nagar)",""],["Shri Mahalaxmi Super Mkt",""],["Shree Tulsiram Medical Stores",""],["Shree Shriyade Mata Super Market",""],["Shree Rajeshwar Medical",""],["Shree Medical Stores",""],["Shree Mahavir Medical",""],["Shree Mahalaxmi Super Market",""],["Shree Kardhar Enterprises",""],["Shree Ganesh Medical Stores",""],["Shiv Shakti Medical & General Stores",""],["Shashi Medical & General Stores",""],["Shanti Medical",""],["Sai Medical Stores",""],["Sahara Medical Store",""],["Sachin Medical & General Stores",""],["Rupam General Store",""],["Roshni Medical",""],["Roshani Medical & General Store",""],["Roopam Medical & General Stores",""],["R.K. Super Market",""],["Rite Medical",""],["Raj Soap Centre",""],["Pravin Medical Store",""],["PLAZA MEDICAL & GENERAL STORE",""],["Peoples Medical & General Stores",""],["Patel Medicall",""],["PASSION FASHION ACCESSORIES",""],["Parihar Cosmetics & Generals",""],["Om Sai Medical & General Store",""],["Om Arihant Medical & General Stores",""],["Nobel Medical & General Stores",""],["NIRGUN WELLNESS PHARMACY",""],["New Shree Krishna Medical & General Store",""],["New Shree Balaji Medical Chemist",""],["New Shakti Medical & General Stores",""],["New Saraswati Chemist & Druggist",""],["New Santacruz Annapurna Co.Op.Hsg.Scy.Ltd..",""],["New Sanjay Medical & General Stores",""],["New Sangam Stores",""],["New Royal Chemist & Surgical",""],["New Prime Care Chemist & Gen.Store",""],["New Metro Chemist",""],["New Mahesh Medical & General Store",""],["New Maharashtra Medical",""],["NEW LIFECARE MEDICAL & GENERAL STORES",""],["New Citycare Chemist & Druggist",""],["New Chamunda Medical & General Stores",""],["Navjeevan Chemist",""],["National Medical & General Store",""],["Modern Food Speciality & Super Market",""],["Metro Medical",""],["Mediseva 9 Pharmacy",""],["Medicentre Medical & General Store",""],["Medicare Chemist (Ae)",""],["Maru General Stores",""],["Manoj Medical & General Stores",""],["Malik Medical & General Store",""],["Makhdoom Medical",""],["Mahaveer Medical And General Store",""],["Maharashtra Soap Depot",""],["Maharashtra Chemist",""],["Mahalaxmi General Stores",""],["Mahadev Super Market",""],["Mahadev Chemist & General Store",""],["Maa Kali Medical & General Store",""],["Maa Aashaapura Teraders",""],["Lucknow Zarda Stores",""],["Lifeline Medical & General Store",""],["Life First Medicines & More",""],["Life First Medicines And More",""],["Life Care Medical",""],["Laxmi Chemist & Druggist",""],["Lady Of Health Medical & General Store",""],["Krishna Medicoo",""],["Krishna Medico",""],["Krishna Chemist",""],["Kripa General Store",""],["K.D. Chemist & Druggist",""],["Kamdhenu Department Store Pvt Ltd",""],["Jigar Electric & Hardware Stores",""],["Jeevan Medico",""],["Jbs Nilesh Medical & General Stores",""],["Jai Mata Di Medical & General Stores",""],["Jai Ambe Super Market",""],["Jagruti Dry Fruits & General Stores",""],["Hayat Medical And General Store",""],["Hari Om Medico",""],["Golibar Medical & General Stores",""],["G>Mart",""],["Ganesh Medical & General Stores",""],["Ganesh Grain Stores",""],["Forever V Care",""],["Diamond Electric & Hardware",""],["Devoba Medical & General Stores",""],["Devnarayan Medical & General Store",""],["Devendra Ayurvedic & General Store",""],["Deluxe Electric & Hardware Stores",""],["Deep Computer & Stationery",""],["Deepak General Store",""],["Daily Super Market",""],["Cure-N-Wellness Chemist",""],["City Chemist",""],["Choudhry & Company",""],["Chem Medical",""],["Bhanushali Provision Store",""],["Awasthi Medical & Gen.Stores",""],["A To Z Stationery & Print",""],["Aradhana Super Market",""],["Apna Super Bazar",""],["Anjani Provision Store",""],["Andheri Chemist Day & Night",""],["Aman Medical & General Stores",""],["Ajay Sales Agency",""],["Aayush Medical & General Store",""],["Aayushi Super Market",""],["Aarogyam Pharma & General Stores",""]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsget=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let S=null,PROFILE={name:'',role:'counter'},ITEMS=[],FAMS=[],CFG={order:['push','expiry','stock'],hideZero:true,minStock:0,showStock:true},
+    CART={},PARTY=lsget('sij_party')||'',IDX=0,QUERY='',SIGNED={},signing=false,SETT={};
+try{CART=JSON.parse(lsget('sij_cart')||'{}')}catch(e){CART={}}
+const saveCart=()=>lsset('sij_cart',JSON.stringify(CART));
+function toast(m,ms=2200){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),ms)}
+
+/* ---------- supabase ---------- */
+async function raw(path,o={}){o.headers=Object.assign({apikey:KEY},o.headers||{});return fetch(SBU+path,o)}
+async function api(path,o={},retry=true){
+  if(Date.now()>S.exp-60000)await refresh();
+  o.headers=Object.assign({Authorization:'Bearer '+S.at},o.headers||{});
+  const r=await raw(path,o);
+  if(r.status===401&&retry){await refresh();return api(path,o,false)}
+  return r}
+function setSession(j){S={at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000,uid:j.user&&j.user.id||(S&&S.uid)};lsset('sij_cat_sess',JSON.stringify(S))}
+async function refresh(){const r=await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.rt})});
+  if(!r.ok){S=null;lsset('sij_cat_sess','');showLogin();throw new Error('login')}setSession(await r.json())}
+async function login(email,pw){const r=await raw('/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});
+  if(!r.ok)throw new Error('Email ya password galat hai');setSession(await r.json())}
+async function get(path){const r=await api('/rest/v1/'+path);if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}
+async function getAll(path){let out=[],from=0;for(;;){const r=await api('/rest/v1/'+path,{headers:{Range:from+'-'+(from+999),'Range-Unit':'items'}});if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}const j=await r.json();out=out.concat(j);if(j.length<1000)break;from+=1000}return out}
+
+/* ---------- demo data ---------- */
+function demoData(){
+  const co=['Himalaya','Hamdard','Dabur','Jinvar','Midas','Mahida'];
+  const base=[['Rose Water',['50ml','100ml','200ml']],['Acetone Nail Polish Remover',['30ml','60ml','100ml']],['Baby Powder',['50g','100g','200g']],['Safi',['100ml','200ml','500ml']],['Glycerin',['50ml','100ml']],['Hydrogen Peroxide',['25ml','100ml']],['Cotton Roll',['100g','200g','400g']],['Eucalyptus Oil',['10ml','30ml']],['Dettol Liquid',['60ml','125ml','250ml']],['Lemon Tablet',['10s']],['Sanitary Pad XL',['6s','15s']],['Rash Cream',['20g','50g']]];
+  const it=[],pr=[],ph=[];let n=0;
+  base.forEach((b,bi)=>b[1].forEach((s,si)=>{n++;const id='p'+n;
+    it.push({id,code:'SIJ-'+String(n).padStart(4,'0'),name:b[0]+' '+s,company:co[bi%co.length],size:s,variant:'',system_qty:(n*7)%40-(n%9===0?(n*7)%40:0)});
+    if(n%11!==0)ph.push({product_id:id,storage_path:id+'/big.webp',thumb_path:id+'/th.webp'});
+    pr.push({product_id:id,ledger_name:(b[0]+' '+s).toUpperCase(),is_primary:true})}));
+  return {it,ph,pr,set:[{product_id:'p3',pinned:true},{product_id:'p8',near_expiry:true},{product_id:'p14',hidden:true}]}}
+function demoImg(p,big){const h=[...p].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%360;const t=p.split('/')[0];
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#fff"/><rect x="${big?110:140}" y="${big?70:90}" width="${big?180:120}" height="${big?260:220}" rx="22" fill="hsl(${h},55%,48%)"/><rect x="${big?130:155}" y="${big?150:150}" width="${big?140:90}" height="70" rx="8" fill="#fff" opacity=".9"/><text x="200" y="195" font-family="sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="hsl(${h},55%,30%)">${t}</text></svg>`;
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg)}
+
+/* ---------- data ---------- */
+const SZ=/\b\d+(?:\.\d+)?\s*(?:ml|ltr|lt|l|gms|gm|g|kg|mg|mcg|tabs|tab|caps|cap|pcs|pc|nos|no|s|'s)\b/gi;
+function baseName(n,size){let b=String(n||'');if(size)b=b.split(size).join(' ');b=b.replace(SZ,' ').replace(/\s*[-–,]\s*$/,'').replace(/\(\s*\)/g,'').replace(/\s+/g,' ').trim();return b||String(n||'')}
+function sizeNum(s){const m=String(s||'').toLowerCase().match(/([\d.]+)\s*([a-z']*)/);if(!m)return 0;let v=parseFloat(m[1])||0;if(m[2]==='l'||m[2]==='ltr'||m[2]==='lt'||m[2]==='kg')v*=1000;return v}
+async function loadData(){
+  let ps,imgs,led,set=[],cfg=null;
+  if(DEMO){const d=demoData();ps=d.it;imgs=d.ph;led=d.pr;set=d.set}
+  else{
+    ps=await getAll('product_state?select=id,code,name,company,size,variant,system_qty&order=name');
+    try{imgs=await getAll('catalog_images?select=product_id,storage_path,thumb_path,published_at')}catch(e){imgs=[]}
+    try{led=await getAll('catalog_ledger_names?select=product_id,ledger_name,is_primary')}catch(e){led=[]}
+    try{set=await getAll('catalog_settings?select=*')}catch(e){set=[]}
+    try{const c=await get('catalog_config?id=eq.main&select=value');if(c[0])cfg=c[0].value}catch(e){}
+  }
+  if(cfg)CFG=Object.assign(CFG,cfg);
+  const im={};imgs.forEach(i=>{if(!im[i.product_id]||(i.published_at||'')>(im[i.product_id].published_at||''))im[i.product_id]=i});
+  const lw={};led.forEach(l=>{if(!lw[l.product_id]||l.is_primary)lw[l.product_id]=l.ledger_name});
+  SETT={};set.forEach(s=>SETT[s.product_id]=s);
+  ITEMS=ps.map(p=>{const s=SETT[p.id]||{},i=im[p.id];
+    return {id:p.id,code:p.code,name:p.name,company:p.company||'',size:p.size||'',variant:p.variant||'',qty:Number(p.system_qty)||0,
+      lw:lw[p.id]||p.name,photo:i?i.storage_path:'',thumb:i?(i.thumb_path||i.storage_path):'',pin:!!s.pinned,hide:!!s.hidden,exp:!!s.near_expiry,fam:s.family||''}});
+  buildFams()}
+function isAdmin(){return PROFILE.role==='admin'}
+function visible(m){if(isAdmin())return true;if(m.hide)return false;if(CFG.hideZero&&m.qty<=0)return false;if(CFG.minStock>0&&m.qty<CFG.minStock)return false;return true}
+function buildFams(){
+  const map={};
+  ITEMS.forEach(m=>{const nm=m.fam||baseName(m.name,m.size);const k=(m.company+'|'+nm).toLowerCase().replace(/[^a-z0-9|]/g,'');(map[k]=map[k]||{key:k,name:nm,company:m.company,members:[]}).members.push(m)});
+  FAMS=Object.values(map);
+  FAMS.forEach(f=>{f.members.sort((a,b)=>sizeNum(a.size||a.name)-sizeNum(b.size||b.name)||a.name.localeCompare(b.name))});
+  sortFams()}
+function sortFams(){
+  const sc=f=>{const v=f.members.filter(visible);return {n:v.length,push:v.some(m=>m.pin)?1:0,exp:v.some(m=>m.exp)?1:0,stock:v.reduce((a,m)=>a+Math.max(0,m.qty),0)}};
+  FAMS.forEach(f=>f.sc=sc(f));
+  const rules=CFG.order&&CFG.order.length?CFG.order:['push','expiry','stock'];
+  FAMS.sort((a,b)=>{for(const r of rules){let d=0;
+      if(r==='push')d=b.sc.push-a.sc.push;else if(r==='expiry')d=b.sc.exp-a.sc.exp;else if(r==='stock')d=b.sc.stock-a.sc.stock;
+      else if(r==='az')d=a.name.localeCompare(b.name);else if(r==='company')d=a.company.localeCompare(b.company);
+      if(d)return d}
+    return a.name.localeCompare(b.name)})}
+function list(){const q=QUERY.trim().toLowerCase();return FAMS.filter(f=>f.sc.n>0&&(!q||(f.name+' '+f.company+' '+f.members.map(m=>m.name+' '+m.size).join(' ')).toLowerCase().includes(q)))}
+
+/* ---------- photos ---------- */
+function urlOf(p){return p?SIGNED[p]||'':''}
+async function sign(paths){
+  paths=[...new Set(paths.filter(p=>p&&!SIGNED[p]))];if(!paths.length)return;
+  if(DEMO){paths.forEach(p=>SIGNED[p]=demoImg(p,/big/.test(p)));return}
+  if(signing)return;signing=true;
+  try{for(let i=0;i<paths.length;i+=40){const part=paths.slice(i,i+40);
+    const r=await api('/storage/v1/object/sign/product-photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:7200,paths:part})});
+    if(r.ok){(await r.json()).forEach((x,k)=>{if(x.signedURL)SIGNED[part[k]]=SBU+'/storage/v1'+x.signedURL})}}}
+  catch(e){}finally{signing=false}}
+async function hydrate(fams){
+  const want=[];fams.forEach(f=>f&&f.members.forEach(m=>{want.push(m.photo,m.thumb)}));
+  await sign(want);document.querySelectorAll('img[data-p]').forEach(im=>{const u=urlOf(im.dataset.p);if(u&&im.src!==u)im.src=u})}
+
+/* ---------- catalogue page ---------- */
+function stockTxt(m){if(m.qty<=0)return['Khatam','zero'];if(m.qty<5)return['Sirf '+m.qty+' bache','low'];return[CFG.showStock||isAdmin()?m.qty+' bache':'Stock hai','']}
+function render(keep){
+  const L=list();if(IDX>=L.length)IDX=Math.max(0,L.length-1);
+  const f=L[IDX];const main=$('main');
+  if(!f){main.innerHTML='<div class="pagehead"><h1>Kuch nahi mila</h1></div><p style="color:var(--mute)">Search ya filter badlo.</p>';updateBar();return}
+  const mem=f.members.filter(visible);
+  const lead=mem.find(m=>m.photo)||mem[0];
+  const anyPin=mem.some(m=>m.pin),anyExp=mem.some(m=>m.exp);
+  main.innerHTML=
+   `<div class="pagehead"><div><h1>${esc(f.name)}</h1><div class="co">${esc(f.company)}</div></div><div class="pos">${IDX+1} / ${L.length}</div></div>
+    <div class="hero" id="hero">${lead&&lead.photo?`<img id="heroImg" data-p="${esc(lead.photo)}" alt="${esc(f.name)}">`:`<div class="ph"><div><b>${esc((f.name.match(/[A-Za-z0-9]/g)||['?']).slice(0,2).join('').toUpperCase())}</b>Photo jaldi aayegi</div></div>`}
+      <div class="tags">${anyPin?'<span class="tag">⭐ Khaas</span>':''}${anyExp?'<span class="tag exp">⏳ Expiry paas</span>':''}${isAdmin()&&!mem.some(m=>m.photo)?'<span class="tag nop">Photo nahi</span>':''}</div></div>
+    <div class="sizes">${mem.map(rowHtml).join('')}</div>`;
+  hydrate([f,L[IDX+1],L[IDX-1]]);updateBar();if(!keep)main.scrollTop=0}
+function rowHtml(m){const[st,cls]=stockTxt(m),q=CART[m.id]||0,out=m.qty<=0;
+  return `<div class="row ${q?'sel':''} ${out?'out':''} ${isAdmin()?'admrow':''}" data-id="${m.id}">
+    <div class="th" data-zoom="${m.id}">${m.thumb?`<img data-p="${esc(m.thumb)}" alt="">`:''}</div>
+    <div class="nm"><div class="sz">${esc(m.size||m.name)}</div><div class="vr">${esc(m.variant||'')}${m.variant?' · ':''}<span class="st ${cls}">${st}</span></div></div>
+    <div class="step"><button data-a="minus" aria-label="kam">−</button><input class="q" inputmode="numeric" value="${q}" data-a="set" aria-label="qty"><button class="plus" data-a="plus" aria-label="jyada">+</button></div>
+    ${isAdmin()?`<div class="adm"><button data-a="pin" class="${m.pin?'on':''}">⭐ Pehle bechna</button><button data-a="exp" class="${m.exp?'on':''}">⏳ Expiry</button><button data-a="hide" class="${m.hide?'on':''}">🙈 Chhupao</button></div>`:''}
+  </div>`}
+function setQty(id,q){q=Math.max(0,Math.min(9999,q|0));const m=ITEMS.find(x=>x.id===id);
+  if(q>(CFG.qtyAsk||500)&&!confirm('Pakka '+q+' pieces?'))return;
+  if(q)CART[id]=q;else delete CART[id];saveCart();
+  const row=document.querySelector(`.row[data-id="${id}"]`);if(row){row.classList.toggle('sel',!!q);const i=row.querySelector('input.q');if(i&&document.activeElement!==i)i.value=q}
+  updateBar();if(m&&m.qty>0&&q>m.qty)toast('Dhyan: stock '+m.qty+' hi hai')}
+function cartCount(){return Object.keys(CART).length}
+function updateBar(){const n=cartCount(),pcs=Object.values(CART).reduce((a,b)=>a+b,0);
+  $('cartBadge').textContent=n;$('cartBadge').classList.toggle('hide',!n);
+  const b=$('cartbar');b.classList.toggle('hide',!n);b.innerHTML=n?`<span>🛒 Order: ${n} item · ${pcs} piece</span><span>Dekho ▶</span>`:'';
+  $('partyName').textContent=PARTY||'Party chuno'}
+async function adminSet(id,field,val){const m=ITEMS.find(x=>x.id===id);if(!m)return;
+  const col={pin:'pinned',exp:'near_expiry',hide:'hidden'}[field];m[field]=val;
+  SETT[id]=Object.assign(SETT[id]||{product_id:id},{[col]:val});
+  if(!DEMO){const r=await api('/rest/v1/catalog_settings?on_conflict=product_id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({product_id:id,[col]:val,updated_at:new Date().toISOString()})});
+    if(!r.ok){m[field]=!val;toast('Save nahi hua (Catalogue_setup.sql chalayi?)',3500)}}
+  const keep=FAMS[0]&&list()[IDX];sortFams();const L=list();const k=keep?L.indexOf(keep):-1;if(k>=0)IDX=k;render(true)}
+
+/* ---------- sheets ---------- */
+function openSheet(title,html,onClose){const s=document.createElement('div');s.className='sheet';
+  s.innerHTML=`<div class="top"><button class="x" aria-label="Band">✕</button><span>${title}</span></div><div class="body">${html}</div>`;
+  s.querySelector('.x').onclick=()=>closeSheet(s,onClose);$('sheets').appendChild(s);return s}
+function closeSheet(s,cb){s.remove();if(cb)cb()}
+function partySheet(){const s=openSheet('Party chuno',`<input class="search" id="pq" placeholder="Party ka naam (2-3 letter likho)" autocomplete="off"><div id="pl"></div>`);
+  const draw=()=>{const q=s.querySelector('#pq').value.trim().toLowerCase();const r=PARTIES.filter(p=>!q||p[0].toLowerCase().includes(q)).slice(0,60);
+    s.querySelector('#pl').innerHTML=r.map(p=>`<button class="li" data-n="${esc(p[0])}"><div class="t"><b>${esc(p[0])}</b></div></button>`).join('')||'<p style="color:var(--mute)">Party nahi mili. Naya party sirf admin jodta hai.</p>'};
+  s.querySelector('#pq').oninput=draw;draw();
+  s.querySelector('#pl').onclick=e=>{const b=e.target.closest('.li');if(!b)return;PARTY=b.dataset.n;lsset('sij_party',PARTY);s.remove();updateBar()};
+  setTimeout(()=>s.querySelector('#pq').focus(),50)}
+function searchSheet(){const s=openSheet('Product khojo',`<input class="search" id="sq" placeholder="Naam, company ya size" autocomplete="off" value="${esc(QUERY)}"><div id="sl"></div>`,()=>{});
+  const draw=()=>{QUERY=s.querySelector('#sq').value;const L=list().slice(0,60);
+    s.querySelector('#sl').innerHTML=(QUERY?`<button class="big alt" id="clr" style="margin:0 0 8px">Search saaf karo (sab dikhao)</button>`:'')+L.map((f,i)=>{const m=f.members.find(x=>x.thumb)||f.members[0];return `<button class="li" data-i="${i}"><div class="th">${m.thumb?`<img data-p="${esc(m.thumb)}" alt="">`:''}</div><div class="t"><b>${esc(f.name)}</b><small>${esc(f.company)} · ${f.sc.n} size</small></div></button>`}).join('')||'<p style="color:var(--mute)">Kuch nahi mila</p>';
+    hydrate(L.slice(0,60))};
+  s.querySelector('#sq').oninput=draw;draw();
+  s.querySelector('#sl').onclick=e=>{if(e.target.id==='clr'){s.querySelector('#sq').value='';draw();return}const b=e.target.closest('.li');if(!b)return;IDX=+b.dataset.i;s.remove();render()};
+  setTimeout(()=>s.querySelector('#sq').focus(),50)}
+function cartLines(){return Object.keys(CART).map(id=>{const m=ITEMS.find(x=>x.id===id);return m?{m,q:CART[id]}:null}).filter(Boolean).sort((a,b)=>a.m.name.localeCompare(b.m.name))}
+function cartSheet(){
+  const s=openSheet('Order',''),body=s.querySelector('.body');
+  const draw=()=>{const L=cartLines();
+    body.innerHTML=`<button class="li" id="pb"><div class="t"><small>Party</small><b>${esc(PARTY||'Party chuno ▶')}</b></div></button>`+
+      (L.length?L.map(({m,q})=>`<div class="row sel" data-id="${m.id}" style="margin-bottom:8px"><div class="nm"><div class="sz" style="font-size:16px">${esc(m.name)}</div><div class="vr">${esc(m.company)}</div></div><div class="step"><button data-a="minus">−</button><input class="q" inputmode="numeric" value="${q}" data-a="set"><button class="plus" data-a="plus">+</button></div></div>`).join('')
+        +`<button class="big" id="send">WhatsApp pe bhejo</button><button class="big alt" id="sendtxt">Sirf text WhatsApp pe</button><button class="big alt" id="clear" style="background:transparent;color:var(--bad)">Pura order hatao</button>`
+        :`<p style="color:var(--mute)">Abhi kuch nahi chuna. Catalogue me + dabao.</p>`)};
+  draw();
+  body.onclick=e=>{
+    if(e.target.closest('#pb')){partySheet();return}
+    if(e.target.id==='send'){sendOrder(s,false);return}
+    if(e.target.id==='sendtxt'){sendOrder(s,true);return}
+    if(e.target.id==='clear'){if(confirm('Pura order hata dein?')){CART={};saveCart();updateBar();s.remove();render(true)}return}
+    const a=e.target.dataset.a,row=e.target.closest('.row');if(!a||!row)return;const id=row.dataset.id,c=CART[id]||0;
+    if(a==='plus')setQty(id,c+1);else if(a==='minus')setQty(id,c-1);if(a==='plus'||a==='minus'){draw();render(true)}};
+  body.onchange=e=>{const row=e.target.closest('.row');if(row&&e.target.dataset.a==='set'){setQty(row.dataset.id,parseInt(e.target.value)||0);draw();render(true)}}}
+function orderId(){const d=new Date(),p=n=>String(n).padStart(2,'0');return 'SIJ-'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
+function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function buildCsv(id,when,L){const h=['format_version','order_id','datetime','salesman','party','product_localwell_name','company','size','qty','product_code'];
+  return '﻿'+[h.join(',')].concat(L.map(({m,q})=>[1,id,when,PROFILE.name,PARTY,m.lw,m.company,m.size,q,m.code].map(csvCell).join(','))).join('\r\n')+'\r\n'}
+function buildPdf(id,when,L){
+  if(!window.jspdf)return null;const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'mm',format:'a4'});let y=16;
+  const head=()=>{d.setFont('helvetica','bold');d.setFontSize(15);d.text('SIJ Lifescience - Order',14,y);y+=7;d.setFont('helvetica','normal');d.setFontSize(10);
+    d.text('Party: '+PARTY,14,y);y+=5;d.text('Salesman: '+PROFILE.name+'     Date: '+when,14,y);y+=5;d.text('Order ID: '+id,14,y);y+=7;
+    d.setFont('helvetica','bold');d.text('#',14,y);d.text('Product',22,y);d.text('Company',142,y);d.text('Qty',190,y,{align:'right'});y+=2;d.line(14,y,196,y);y+=5;d.setFont('helvetica','normal')};
+  head();L.forEach(({m,q},i)=>{if(y>280){d.addPage();y=16;head()}
+    const nm=d.splitTextToSize(m.lw,115);d.text(String(i+1),14,y);d.text(nm,22,y);d.text(String(m.company).slice(0,22),142,y);d.setFont('helvetica','bold');d.text(String(q),190,y,{align:'right'});d.setFont('helvetica','normal');y+=5*nm.length+2});
+  y+=3;d.setFont('helvetica','bold');d.text('Total: '+L.length+' items, '+L.reduce((a,b)=>a+b.q,0)+' pieces',14,y);
+  return d.output('blob')}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function sendOrder(sheet,textOnly){
+  if(!PARTY){toast('Pehle party chuno');partySheet();return}
+  const L=cartLines();if(!L.length)return;
+  const id=orderId(),d=new Date(),when=d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const txt='*Order* '+id+'\nParty: '+PARTY+'\nSalesman: '+PROFILE.name+'\n'+when+'\n\n'+L.map(({m,q},i)=>(i+1)+'. '+m.lw+' x '+q).join('\n');
+  let done=false;
+  if(textOnly){window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');done=true}
+  else{
+    const csv=new Blob([buildCsv(id,when,L)],{type:'text/csv'}),pdf=buildPdf(id,when,L);
+    const files=[];if(pdf)files.push(new File([pdf],id+'.pdf',{type:'application/pdf'}));files.push(new File([csv],id+'.csv',{type:'text/csv'}));
+    try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:'Order '+PARTY,text:PARTY+' - '+L.length+' item'});done=true}
+      else{if(pdf)download(pdf,id+'.pdf');download(csv,id+'.csv');window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');done=true}}
+    catch(e){if(e&&e.name==='AbortError')return;if(pdf)download(pdf,id+'.pdf');download(csv,id+'.csv');done=true}}
+  if(done){const log=JSON.parse(lsget('sij_orders')||'[]');log.unshift({id,party:PARTY,n:L.length,t:when});lsset('sij_orders',JSON.stringify(log.slice(0,30)));
+    sheet.querySelector('.body').innerHTML=`<h2>Order bheja gaya ✅</h2><p style="color:var(--mute)">${esc(id)}<br>${esc(PARTY)} · ${L.length} item</p><p>WhatsApp me bhej diya na? Tab hi "Naya order" dabao.</p><button class="big" id="newo">Naya order</button><button class="big alt" id="keep">Wapas (order rakho)</button>`;
+    sheet.querySelector('#newo').onclick=()=>{CART={};saveCart();PARTY='';lsset('sij_party','');sheet.remove();updateBar();render();partySheet()};
+    sheet.querySelector('#keep').onclick=()=>sheet.remove()}}
+function zoomSheet(id){const m=ITEMS.find(x=>x.id===id);if(!m||!m.photo)return;const s=openSheet(esc(m.size||m.name),`<div class="hero" style="max-height:70vh"><img data-p="${esc(m.photo)}" alt=""></div><p style="text-align:center"><b>${esc(m.name)}</b></p>`);hydrate([{members:[m]}])}
+function adminSheet(){
+  const s=openSheet('Admin: catalogue ka rule',''),b=s.querySelector('.body');
+  const names={push:'⭐ Pehle bechna wale',expiry:'⏳ Expiry paas wale',stock:'📦 Zyada stock wale',az:'🔤 A se Z',company:'🏭 Company-wise'};
+  const draw=()=>{const nophoto=ITEMS.filter(m=>!m.photo&&m.qty>0).length,withp=ITEMS.filter(m=>m.photo).length;
+    b.innerHTML=`<p style="color:var(--mute)">Photo wale: <b>${withp}</b> · Stock me par photo nahi: <b>${nophoto}</b></p>
+    <div class="opt"><label>Stock khatam wale chhupao</label><input type="checkbox" id="hz" ${CFG.hideZero?'checked':''}></div>
+    <div class="opt"><label>Isse kam stock ho to chhupao (0 = band)</label><input type="number" id="ms" min="0" value="${CFG.minStock||0}"></div>
+    <div class="opt"><label>Salesman ko stock ka number dikhao</label><input type="checkbox" id="ss" ${CFG.showStock?'checked':''}></div>
+    <h3 style="margin:16px 0 0">Kya pehle dikhe (upar wala pehle)</h3>
+    <ul class="rules" style="list-style:none;padding:0;margin:0">${CFG.order.map((r,i)=>`<li><span style="flex:1">${i+1}. ${names[r]||r}</span><button data-up="${i}">▲</button><button data-dn="${i}">▼</button><button data-rm="${i}">✕</button></li>`).join('')}</ul>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(names).filter(k=>!CFG.order.includes(k)).map(k=>`<button class="big alt" style="width:auto;height:40px;padding:0 12px;margin:0" data-add="${k}">+ ${names[k]}</button>`).join('')}</div>
+    <button class="big" id="sv" style="background:var(--brand)">Save karo</button>
+    <p style="color:var(--mute);font-size:13px">Har product pe ⭐ 🙈 ⏳ button catalogue page pe hi hai. Ek product ko dusre size-group me daalna ho to SQL me catalog_settings.family likho.</p>`};
+  draw();
+  b.onclick=async e=>{const t=e.target;let c=false;
+    if(t.dataset.up!==undefined){const i=+t.dataset.up;if(i>0){[CFG.order[i-1],CFG.order[i]]=[CFG.order[i],CFG.order[i-1]];c=true}}
+    if(t.dataset.dn!==undefined){const i=+t.dataset.dn;if(i<CFG.order.length-1){[CFG.order[i+1],CFG.order[i]]=[CFG.order[i],CFG.order[i+1]];c=true}}
+    if(t.dataset.rm!==undefined){CFG.order.splice(+t.dataset.rm,1);c=true}
+    if(t.dataset.add){CFG.order.push(t.dataset.add);c=true}
+    if(c){draw();return}
+    if(t.id==='sv'){CFG.hideZero=b.querySelector('#hz').checked;CFG.minStock=parseInt(b.querySelector('#ms').value)||0;CFG.showStock=b.querySelector('#ss').checked;
+      if(!DEMO){const r=await api('/rest/v1/catalog_config?on_conflict=id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'main',value:CFG,updated_at:new Date().toISOString()})});
+        if(!r.ok){toast('Save nahi hua (Catalogue_setup.sql chalayi?)',3500);return}}
+      sortFams();IDX=0;s.remove();render();toast('Save ho gaya')}}}
+
+/* ---------- boot ---------- */
+function showLogin(){$('app').classList.add('hide');$('loginView').classList.remove('hide');$('loginView').style.display='flex'}
+async function start(){
+  $('loginView').classList.add('hide');$('loginView').style.display='none';$('app').classList.remove('hide');$('app').style.display='flex';$('ver').textContent=VER;
+  $('main').innerHTML='<p style="padding:20px;color:var(--mute)">Catalogue khul raha hai…</p>';
+  try{
+    if(DEMO){PROFILE={name:'Demo Salesman',role:/admin/.test(location.search)?'admin':'counter'}}
+    else{const p=await get('user_profiles?id=eq.'+S.uid+'&select=name,role,active');if(p[0]){PROFILE={name:p[0].name||'',role:p[0].role}}
+      if(p[0]&&!p[0].active){$('main').innerHTML='<p style="padding:20px">Ye login band hai. Admin se baat karo.</p>';return}}
+    await loadData();$('admBtn').classList.toggle('hide',!isAdmin());IDX=0;render();if(!PARTY&&!/nopp/.test(location.search))partySheet();
+  }catch(e){if(e&&e.message==='login')return;$('main').innerHTML='<p style="padding:20px;color:var(--bad)">Net nahi hai ya data nahi aaya. Thodi der baad dobara try karo.</p><button class="big alt" onclick="start()">Dobara try karo</button>'}}
+function go(d){const n=list().length;if(!n)return;IDX=(IDX+d+n)%n;render()}
+$('prevBtn').onclick=()=>go(-1);$('nextBtn').onclick=()=>go(1);
+$('partyBtn').onclick=partySheet;$('searchBtn').onclick=searchSheet;$('cartBtn').onclick=cartSheet;$('cartbar').onclick=cartSheet;$('admBtn').onclick=adminSheet;
+$('main').addEventListener('click',e=>{
+  const z=e.target.closest('[data-zoom]');if(z&&!e.target.closest('.step')){zoomSheet(z.dataset.zoom);return}
+  const a=e.target.dataset.a,row=e.target.closest('.row');if(!a||!row)return;const id=row.dataset.id,c=CART[id]||0;
+  if(a==='plus')setQty(id,c+1);else if(a==='minus')setQty(id,c-1);
+  else if(a==='pin'||a==='exp'||a==='hide'){const m=ITEMS.find(x=>x.id===id);adminSet(id,a,!m[a])}});
+$('main').addEventListener('change',e=>{const row=e.target.closest('.row');if(row&&e.target.dataset.a==='set')setQty(row.dataset.id,parseInt(e.target.value)||0)});
+$('main').addEventListener('focusin',e=>{if(e.target.classList.contains('q'))e.target.select()});
+let tx=0,ty=0;$('main').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('main').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6)go(dx<0?1:-1)},{passive:true});
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';try{await login($('em').value.trim(),$('pw').value);start()}catch(x){$('lerr').textContent=x.message||'Login nahi hua'}};
+(function(){if(DEMO){start();return}try{S=JSON.parse(lsget('sij_cat_sess')||'null')}catch(e){S=null}
+  if(S&&S.rt&&S.exp){start()}else{S=null;showLogin()}})();
+</script>
+</body></html>
