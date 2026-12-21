@@ -80,7 +80,7 @@ let _db=null;
 function idb(){return _db||(_db=new Promise((ok,no)=>{const r=indexedDB.open('sij_expiry',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function kvGet(k){const d=await idb();return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(undefined)})}
 async function kvSet(k,v){const d=await idb();return new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ok(false)})}
-let DATA={purchases:[],sales:[]},POOL=[],BILLS=[],SET={vend:{},seq:{CN:0,PR:0}};
+let DATA={purchases:[],sales:[]},POOL=[],BILLS=[],SET={vend:{},seq:{CN:0,PR:0},cut:10,up:5};
 let PB=new Map(),SB=new Map(),PRODS=[],VENDS=[],PARTIES=[],PP=new Map(),PC=new Map(),SP=new Map(),SC=new Map();
 let TAB='party',LOT={party:'',own:true,lines:[]},CUR=null,CVEND='';
 
@@ -199,7 +199,8 @@ function estimate(name,co,mrp,party){
   else if(pr.length&&mrp){o.rate=med(pr.map(r=>r.net/r.mrp))*mrp;o.src.push('Rate: is product ka net/MRP ratio se andaza (MRP alag tha)')}
   else if(cr.length&&mrp){o.rate=med(cr.map(r=>r.net/r.mrp))*mrp;o.src.push('Rate: company ('+co+') ke net/MRP ratio se andaza')}
   else{const all=DATA.purchases.map(mkP).filter(r=>r.net>0&&r.mrp>0);if(all.length&&mrp){o.rate=med(all.map(r=>r.net/r.mrp))*mrp;o.src.push('Rate: poore purchase ke ratio se andaza (product aur company dono nahi mile)')}}
-  if(o.rate)o.rate=Math.round(o.rate*100)/100;
+  const up=SET.up==null?5:SET.up,cut=SET.cut==null?10:SET.cut;
+  if(o.rate){o.rate=Math.round(o.rate*(1+up/100)*100)/100;o.src.push('Company rate me +'+up+'% (kharcha) joda gaya')}
   const g=mode((same.length?same:pr.length?pr:cr).map(r=>r.gst));o.gst=g==null?12:g;if(g==null)o.src.push('GST: data nahi mila, 12% rakha, badal lo');
   /* party ko kaunsa rate jata hai */
   const sp=(SP.get(pk)||[]).filter(s=>s.net>0),sc=(SC.get(ck)||[]).filter(s=>s.net>0&&s.mrp>0);
@@ -209,7 +210,7 @@ function estimate(name,co,mrp,party){
   else if(sp.length&&mrp){o.cRate=med(sp.map(s=>s.net/s.mrp))*mrp;o.src.push('Party rate: is product ke rate/MRP ratio se andaza')}
   else if(sc.length&&mrp){o.cRate=med(sc.map(s=>s.net/s.mrp))*mrp;o.src.push('Party rate: company ke rate/MRP ratio se andaza')}
   else if(o.rate){o.cRate=o.rate;o.src.push('Party rate: koi sale nahi mili, company rate hi rakha')}
-  if(o.cRate)o.cRate=Math.round(o.cRate*100)/100;
+  if(o.cRate){o.cRate=Math.round(o.cRate*(1-cut/100)*100)/100;o.src.push('Party rate me -'+cut+'% (hamara nuksaan na ho) ghataya gaya')}
   /* vendor: jis ka expiry amount abhi kam ho */
   let vs=(same.length?same:pr.length?pr:cr).map(r=>r.vend).filter(Boolean);vs=[...new Set(vs)];
   if(vs.length){vs.sort((a,b)=>pendVal(a)-pendVal(b));o.vend=vs[0];o.vc=vs;o.src.push(vs.length>1?'Vendor: '+vs.length+' me se jiska expiry amount sabse kam hai ('+vs.join(', ')+')':'Vendor: purchase me yahi se aaya')}
@@ -308,6 +309,7 @@ function viewData(){
   if(all.length){let [y,mo]=all[0].split('-').map(Number);const [y2,m2]=all[all.length-1].split('-').map(Number);while(y<y2||(y===y2&&mo<=m2)){const k=y+'-'+String(mo).padStart(2,'0');if(!ms.has(k))gaps.push(k);mo++;if(mo>12){mo=1;y++}}}
   $('main').innerHTML=`<div class="card"><h3>Data load karo</h3><div class="mute">Ye data sirf aapke is phone/laptop me rehta hai, kahin upload nahi hota.<br>Chuno: <b>Expiry_Data.json</b> (pehli baar), ya Localwell ki <b>Purchase &amp; Return Product-Level Detail</b> / <b>Sale &amp; Return Product-Level Detail</b> CSV (jitni chaho).</div>
     <input type="file" id="ff" multiple accept=".json,.csv,text/csv,application/json" style="margin-top:10px"><div id="fo"></div></div>
+  <div class="card"><h3>Estimate ke rule</h3><div class="mute">Sirf andaze wale rate par lagta hai (jab batch purchase me nahi mili).</div><div class="row2"><div><label>Party rate kitna % kam</label><input type="number" id="scut" value="${SET.cut==null?10:SET.cut}"></div><div><label>Company rate kitna % zyada</label><input type="number" id="sup" value="${SET.up==null?5:SET.up}"></div></div></div>
   <div class="card"><h3>Abhi data me</h3>Purchase: <b>${DATA.purchases.length}</b> · Sale: <b>${DATA.sales.length}</b> · Party: <b>${PARTIES.length}</b> · Vendor: <b>${VENDS.length}</b>
     ${gaps.length?`<div class="msg warn">Purchase data me ye mahine khali hain: <b>${gaps.join(', ')}</b>. In mahino ki purchase CSV load karo, warna in mahino ka maal "batch nahi mili" dikhega.</div>`:''}
     <div class="btns"><button class="btn bad sm" id="wipe">Purchase/Sale data hatao</button></div></div>`;
@@ -315,6 +317,7 @@ function viewData(){
       if(/\.json$/i.test(f.name)){try{const j=JSON.parse(t);if(j.purchases&&j.sales){DATA={purchases:j.purchases,sales:j.sales};out.push('JSON: '+j.purchases.length+' purchase, '+j.sales.length+' sale')}else out.push(f.name+': format galat')}catch(er){out.push(f.name+': file kharab')}}
       else{const er=importCsv(t,out);if(er)out.push(f.name+': '+er)}}
     await saveData();buildIndex();viewData();$('fo').innerHTML='<div class="msg ok">'+out.map(esc).join('<br>')+'</div>'};
+  $('scut').onchange=()=>{SET.cut=num($('scut').value);saveSet()};$('sup').onchange=()=>{SET.up=num($('sup').value);saveSet()};
   $('wipe').onclick=async()=>{if(confirm('Purchase aur sale data hata dein? (Company list aur bills nahi hatengi)')){DATA={purchases:[],sales:[]};await saveData();buildIndex();viewData()}}}
 
 loadAll();
