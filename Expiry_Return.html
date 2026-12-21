@@ -81,17 +81,17 @@ function idb(){return _db||(_db=new Promise((ok,no)=>{const r=indexedDB.open('si
 async function kvGet(k){const d=await idb();return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(undefined)})}
 async function kvSet(k,v){const d=await idb();return new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ok(false)})}
 let DATA={purchases:[],sales:[]},POOL=[],BILLS=[],SET={vend:{},seq:{CN:0,PR:0}};
-let PB=new Map(),SB=new Map(),PRODS=[],VENDS=[],PARTIES=[];
+let PB=new Map(),SB=new Map(),PRODS=[],VENDS=[],PARTIES=[],PP=new Map(),PC=new Map(),SP=new Map(),SC=new Map();
 let TAB='party',LOT={party:'',own:true,lines:[]},CUR=null,CVEND='';
 
 function mkP(a){const net=a[8]||Math.round(a[5]*(1-(a[15]||0)/100)*(1-(a[14]||0)/100)*100)/100;return {prod:a[0],co:a[1],batch:a[2],exp:a[3],mrp:a[4],rate:a[5],qty:(a[6]||0)+(a[7]||0),free:a[7],net:net,gst:a[9],vend:a[10],gstin:a[11],inv:a[12],date:a[13],sch:a[14],disc:a[15]}}
 function mkS(a){return {prod:a[0],co:a[1],batch:a[2],exp:a[3],mrp:a[4],rate:a[5],qty:a[6],net:a[7],gst:a[8],cust:a[9],inv:a[10],date:a[11]}}
 function buildIndex(){
-  PB=new Map();SB=new Map();const pm=new Map(),vm=new Map(),cm=new Set();
-  DATA.purchases.forEach(a=>{const p=mkP(a);const k=nb(p.batch);if(!k||p.qty<=0)return;(PB.get(k)||PB.set(k,[]).get(k)).push(p);
+  PB=new Map();SB=new Map();PP=new Map();PC=new Map();SP=new Map();SC=new Map();const add=(m,k,v)=>{if(!k)return;(m.get(k)||m.set(k,[]).get(k)).push(v)};const pm=new Map(),vm=new Map(),cm=new Set();
+  DATA.purchases.forEach(a=>{const p=mkP(a);const k=nb(p.batch);if(!k||p.qty<=0)return;(PB.get(k)||PB.set(k,[]).get(k)).push(p);add(PP,nk(p.prod),p);add(PC,nk(p.co),p);
     const pk=nk(p.prod);if(!pm.has(pk))pm.set(pk,{name:p.prod,co:p.co});
     if(p.vend){const v=vm.get(nk(p.vend))||{name:p.vend,gstin:''};if(p.gstin&&p.gstin.length>5)v.gstin=p.gstin;vm.set(nk(p.vend),v)}});
-  DATA.sales.forEach(a=>{const s=mkS(a);const k=nb(s.batch);if(k&&s.qty>0)(SB.get(k)||SB.set(k,[]).get(k)).push(s);
+  DATA.sales.forEach(a=>{const s=mkS(a);const k=nb(s.batch);if(k&&s.qty>0)(SB.get(k)||SB.set(k,[]).get(k)).push(s);if(s.qty>0){add(SP,nk(s.prod),s);add(SC,nk(s.co),s)}
     const pk=nk(s.prod);if(!pm.has(pk))pm.set(pk,{name:s.prod,co:s.co});if(s.cust)cm.add(s.cust)});
   PRODS=[...pm.values()];VENDS=[...vm.values()].sort((a,b)=>a.name.localeCompare(b.name));PARTIES=[...cm].sort((a,b)=>a.localeCompare(b));
   const dates=DATA.purchases.map(a=>a[13]).filter(Boolean).sort();
@@ -185,6 +185,36 @@ function checkBatch(){
     const sr=saleRate(c.prod,b,LOT.party);const cRate=sr?sr.s.net:r.net;
     LOT.lines.push({prod:c.prod,co:r.co,batch:r.batch,exp:r.exp,mrp:r.mrp,qty:q,vend:r.vend,vgstin:r.gstin,pNet:r.net,pRate:r.rate,pGst:r.gst,pDisc:r.disc,pSch:r.sch,cRate:Math.round(cRate*100)/100,cGst:sr?sr.s.gst:r.gst,cSrc:sr?sr.src:'Sale record nahi mila, purchase rate liya - rate badlo'});
     $('bn').value='';$('bq').value=1;viewParty()}}
+
+/* ---------- data na ho to estimate (purane Marg ke maal) ---------- */
+const med=a=>{a=a.filter(x=>isFinite(x)&&x>0).sort((x,y)=>x-y);if(!a.length)return 0;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+const near=(a,b)=>b>0&&Math.abs(a-b)/b<=0.10;
+function mode(a){const c={};a.forEach(x=>c[x]=(c[x]||0)+1);let b=null,n=0;for(const k in c)if(c[k]>n){n=c[k];b=k}return b==null?null:+b}
+function pendVal(v){return POOL.filter(x=>x.status==='pending'&&nk(x.vend)===nk(v)).reduce((s,x)=>s+x.qty*x.rate*(1+x.gst/100),0)}
+function estimate(name,co,mrp,party){
+  const pk=nk(name),ck=nk(co),pr=(PP.get(pk)||[]).filter(r=>r.net>0),cr=(PC.get(ck)||[]).filter(r=>r.net>0&&r.mrp>0);
+  const o={src:[]};
+  const same=mrp?pr.filter(r=>near(mrp,r.mrp)):pr;
+  if(same.length){o.rate=Math.min(...same.map(r=>r.net));o.src.push('Rate: is product ka isi MRP pe sabse kam net rate ('+same.length+' purchase)')}
+  else if(pr.length&&mrp){o.rate=med(pr.map(r=>r.net/r.mrp))*mrp;o.src.push('Rate: is product ka net/MRP ratio se andaza (MRP alag tha)')}
+  else if(cr.length&&mrp){o.rate=med(cr.map(r=>r.net/r.mrp))*mrp;o.src.push('Rate: company ('+co+') ke net/MRP ratio se andaza')}
+  else{const all=DATA.purchases.map(mkP).filter(r=>r.net>0&&r.mrp>0);if(all.length&&mrp){o.rate=med(all.map(r=>r.net/r.mrp))*mrp;o.src.push('Rate: poore purchase ke ratio se andaza (product aur company dono nahi mile)')}}
+  if(o.rate)o.rate=Math.round(o.rate*100)/100;
+  const g=mode((same.length?same:pr.length?pr:cr).map(r=>r.gst));o.gst=g==null?12:g;if(g==null)o.src.push('GST: data nahi mila, 12% rakha, badal lo');
+  /* party ko kaunsa rate jata hai */
+  const sp=(SP.get(pk)||[]).filter(s=>s.net>0),sc=(SC.get(ck)||[]).filter(s=>s.net>0&&s.mrp>0);
+  const sm=mrp?sp.filter(s=>near(mrp,s.mrp)):sp,mine=sm.filter(s=>nk(s.cust)===nk(party)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  if(mine.length){o.cRate=mine[0].net;o.src.push('Party rate: isi party ko jo rate gaya tha')}
+  else if(sm.length){o.cRate=med(sm.map(s=>s.net));o.src.push('Party rate: is product ka isi MRP pe beech ka (median) bika rate')}
+  else if(sp.length&&mrp){o.cRate=med(sp.map(s=>s.net/s.mrp))*mrp;o.src.push('Party rate: is product ke rate/MRP ratio se andaza')}
+  else if(sc.length&&mrp){o.cRate=med(sc.map(s=>s.net/s.mrp))*mrp;o.src.push('Party rate: company ke rate/MRP ratio se andaza')}
+  else if(o.rate){o.cRate=o.rate;o.src.push('Party rate: koi sale nahi mili, company rate hi rakha')}
+  if(o.cRate)o.cRate=Math.round(o.cRate*100)/100;
+  /* vendor: jis ka expiry amount abhi kam ho */
+  let vs=(same.length?same:pr.length?pr:cr).map(r=>r.vend).filter(Boolean);vs=[...new Set(vs)];
+  if(vs.length){vs.sort((a,b)=>pendVal(a)-pendVal(b));o.vend=vs[0];o.vc=vs;o.src.push(vs.length>1?'Vendor: '+vs.length+' me se jiska expiry amount sabse kam hai ('+vs.join(', ')+')':'Vendor: purchase me yahi se aaya')}
+  else o.src.push('Vendor: nahi mila, khud chuno');
+  return o}
 function manualForm(b,q){
   $('bres').innerHTML=`<div class="cand sel"><b>Batch khud add karo</b>
     <label>Product ka naam</label><input type="text" id="mp" placeholder="naam likho, neeche se chuno" autocomplete="off"><div id="mps"></div>
@@ -192,8 +222,12 @@ function manualForm(b,q){
     <label>Kis vendor ko dena hai</label><input type="text" id="mv" list="vl" placeholder="vendor chuno ya likho"><datalist id="vl">${VENDS.map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist>
     <div class="row3"><div><label>MRP</label><input type="number" id="mm" step="0.01"></div><div><label>Company rate (net)</label><input type="number" id="mr" step="0.01"></div><div><label>GST %</label><input type="number" id="mg" value="12"></div></div>
     <label>Party ko credit rate (net)</label><input type="number" id="mcr" step="0.01" placeholder="khali = company rate">
-    <div class="btns"><button class="btn" id="mok">Jodo</button></div></div>`;
-  const mp=$('mp');mp.oninput=()=>{const f=findProds(mp.value);$('mps').innerHTML=f.length?`<div class="sug">${f.map((p,i)=>`<button data-i="${i}">${esc(p.name)} <small>${esc(p.co)}</small></button>`).join('')}</div>`:'';$('mps').onclick=e=>{const x=e.target.closest('[data-i]');if(x){const p=f[+x.dataset.i];mp.value=p.name;$('mc').value=p.co;$('mps').innerHTML=''}}};
+    <div id="est" class="mute" style="margin-top:8px"></div><div class="btns"><button class="btn" id="mok">Jodo</button></div></div>`;
+  const ed={};['mr','mcr','mg','mv'].forEach(i=>$(i).addEventListener('input',e=>{if(e.isTrusted)ed[i]=1}));
+  const auto=()=>{const name=mp.value.trim(),mrp=num($('mm').value);if(!name||!mrp){$('est').innerHTML='<div class="mute">Product aur MRP daalo, baaki rate, GST, vendor apne aap aayega.</div>';return}
+    const o=estimate(name,$('mc').value,mrp,LOT.party);const set=(i,v)=>{if(v!=null&&v!==''&&!ed[i])$(i).value=v};set('mr',o.rate);set('mcr',o.cRate);set('mg',o.gst);set('mv',o.vend||'');
+    $('est').innerHTML='<div class="msg warn">'+o.src.map(esc).join('<br>')+'<br><b>Sab andaza hai, ek baar dekh ke badal lo.</b></div>'};
+  const mp=$('mp');$('mm').oninput=auto;$('mc').onchange=auto;mp.oninput=()=>{const f=findProds(mp.value);$('mps').innerHTML=f.length?`<div class="sug">${f.map((p,i)=>`<button data-i="${i}">${esc(p.name)} <small>${esc(p.co)}</small></button>`).join('')}</div>`:'';$('mps').onclick=e=>{const x=e.target.closest('[data-i]');if(x){const p=f[+x.dataset.i];mp.value=p.name;$('mc').value=p.co;$('mps').innerHTML='';auto()}}};auto();
   $('mok').onclick=()=>{const name=mp.value.trim();if(!name){alert('Product ka naam likho');return}
     const rate=num($('mr').value),cr=num($('mcr').value)||rate;
     LOT.lines.push({prod:name,co:$('mc').value.trim(),batch:b,exp:$('me').value.trim(),mrp:num($('mm').value),qty:q,vend:$('mv').value.trim(),pNet:rate,pRate:rate,pGst:num($('mg').value),cRate:cr,cGst:num($('mg').value),manual:true,cSrc:'Khud bhara'});
