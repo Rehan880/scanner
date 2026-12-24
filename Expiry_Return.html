@@ -80,7 +80,7 @@ let _db=null;
 function idb(){return _db||(_db=new Promise((ok,no)=>{const r=indexedDB.open('sij_expiry',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function kvGet(k){const d=await idb();return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(undefined)})}
 async function kvSet(k,v){const d=await idb();return new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ok(false)})}
-let DATA={purchases:[],sales:[]},POOL=[],BILLS=[],SET={vend:{},seq:{CN:0,PR:0},cut:10,up:5};
+let DATA={purchases:[],sales:[]},POOL=[],BILLS=[],SET={vend:{},seq:{CN:0,PR:0},up:5,less:20};
 let PB=new Map(),SB=new Map(),PRODS=[],VENDS=[],PARTIES=[],PP=new Map(),PC=new Map(),SP=new Map(),SC=new Map();
 let TAB='party',LOT={party:'',own:true,lines:[]},CUR=null,CVEND='';
 
@@ -160,9 +160,11 @@ function viewParty(){
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{LOT.lines.splice(+b.dataset.del,1);viewParty()});
   m.querySelectorAll('[data-lq]').forEach(i=>i.onchange=()=>{const l=LOT.lines[+i.dataset.lq];l.qty=num(i.value)||1;viewParty()});
   m.querySelectorAll('[data-lr]').forEach(i=>i.onchange=()=>{const l=LOT.lines[+i.dataset.lr];l.cRate=num(i.value);viewParty()})}
+const lessPct=()=>Math.min(100,Math.max(0,SET.less==null?20:Number(SET.less)||0));
+const afterLess=(rate,less)=>Math.round((Number(rate)||0)*(1-less/100)*100)/100;
 function lotTable(){const L=LOT.lines;
-  return `<div class="tw"><table><tr><th>Product / Batch</th><th>Qty</th><th>Party rate</th><th>Kisko</th><th></th></tr>${L.map((l,i)=>`<tr><td><b>${esc(l.prod)}</b><br><span class="mute">${esc(l.batch)} · ${esc(l.exp||'')} · MRP ${money(l.mrp)}</span>${l.manual?' <span class="pill warn">khud add</span>':''}${l.toParty?' <span class="pill bad">party ko wapas</span>':''}</td>
-    <td><input type="number" data-lq="${i}" value="${l.qty}"></td><td>${l.toParty?'-':`<input type="number" step="0.01" data-lr="${i}" value="${l.cRate||0}">`}</td>
+  return `<div class="tw"><table><tr><th>Product / Batch</th><th>Qty</th><th>Party net rate</th><th>Kisko</th><th></th></tr>${L.map((l,i)=>`<tr><td><b>${esc(l.prod)}</b><br><span class="mute">${esc(l.batch)} · ${esc(l.exp||'')} · MRP ${money(l.mrp)}</span>${l.manual?' <span class="pill warn">khud add</span>':''}${l.toParty?' <span class="pill bad">party ko wapas</span>':''}</td>
+    <td><input type="number" data-lq="${i}" value="${l.qty}"></td><td>${l.toParty?'-':`<input type="number" step="0.01" data-lr="${i}" value="${l.cRate||0}"><br><span class="mute">−${lessPct()}% = ₹${money(afterLess(l.cRate,lessPct()))}</span>`}</td>
     <td>${l.toParty?'-':esc(l.vend||'❓ chuno baad me')}</td><td><button class="btn alt sm" data-del="${i}">✕</button></td></tr>`).join('')}</table></div>`}
 function checkBatch(){
   const b=$('bn').value.trim(),q=num($('bq').value)||1,res=$('bres');if(!b){res.innerHTML='<div class="msg warn">Batch number likho</div>';return}
@@ -196,7 +198,7 @@ function estimate(name,co,mrp,party){
   else if(pr.length&&mrp){o.rate=med(pr.map(r=>r.net/r.mrp))*mrp;o.src.push('Rate: is product ka net/MRP ratio se andaza (MRP alag tha)')}
   else if(cr.length&&mrp){o.rate=med(cr.map(r=>r.net/r.mrp))*mrp;o.src.push('Rate: company ('+co+') ke net/MRP ratio se andaza')}
   else{const all=DATA.purchases.map(mkP).filter(r=>r.net>0&&r.mrp>0);if(all.length&&mrp){o.rate=med(all.map(r=>r.net/r.mrp))*mrp;o.src.push('Rate: poore purchase ke ratio se andaza (product aur company dono nahi mile)')}}
-  const up=SET.up==null?5:SET.up,cut=SET.cut==null?10:SET.cut;
+  const up=SET.up==null?5:SET.up;
   if(o.rate){o.rate=Math.round(o.rate*(1+up/100)*100)/100;o.src.push('Company rate me +'+up+'% (kharcha) joda gaya')}
   const g=mode((same.length?same:pr.length?pr:cr).map(r=>r.gst));o.gst=g==null?12:g;if(g==null)o.src.push('GST: data nahi mila, 12% rakha, badal lo');
   /* party ko kaunsa rate jata hai */
@@ -207,7 +209,7 @@ function estimate(name,co,mrp,party){
   else if(sp.length&&mrp){o.cRate=med(sp.map(s=>s.net/s.mrp))*mrp;o.src.push('Party rate: is product ke rate/MRP ratio se andaza')}
   else if(sc.length&&mrp){o.cRate=med(sc.map(s=>s.net/s.mrp))*mrp;o.src.push('Party rate: company ke rate/MRP ratio se andaza')}
   else if(o.rate){o.cRate=o.rate;o.src.push('Party rate: koi sale nahi mili, company rate hi rakha')}
-  if(o.cRate){o.cRate=Math.round(o.cRate*(1-cut/100)*100)/100;o.src.push('Party rate me -'+cut+'% (hamara nuksaan na ho) ghataya gaya')}
+  if(o.cRate)o.cRate=Math.round(o.cRate*100)/100;
   /* vendor: jis ka expiry amount abhi kam ho */
   let vs=(same.length?same:pr.length?pr:cr).map(r=>r.vend).filter(Boolean);vs=[...new Set(vs)];
   if(vs.length){vs.sort((a,b)=>pendVal(a)-pendVal(b));o.vend=vs[0];o.vc=vs;o.src.push(vs.length>1?'Vendor: '+vs.length+' me se jiska expiry amount sabse kam hai ('+vs.join(', ')+')':'Vendor: purchase me yahi se aaya')}
@@ -219,7 +221,7 @@ function manualForm(b,q){
     <div class="row2"><div><label>Company / Brand</label><input type="text" id="mc"></div><div><label>Expiry (MM/YY)</label><input type="text" id="me" placeholder="08/27"></div></div>
     <label>Kis vendor ko dena hai</label><input type="text" id="mv" list="vl" placeholder="vendor chuno ya likho"><datalist id="vl">${VENDS.map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist>
     <div class="row3"><div><label>MRP</label><input type="number" id="mm" step="0.01"></div><div><label>Company rate (net)</label><input type="number" id="mr" step="0.01"></div><div><label>GST %</label><input type="number" id="mg" value="12"></div></div>
-    <label>Party ko credit rate (net)</label><input type="number" id="mcr" step="0.01" placeholder="khali = company rate">
+    <label>Party ka net rate (less kaatne se pehle)</label><input type="number" id="mcr" step="0.01" placeholder="khali = company rate">
     <div id="est" class="mute" style="margin-top:8px"></div><div class="btns"><button class="btn" id="mok">Jodo</button></div></div>`;
   const ed={};['mr','mcr','mg','mv'].forEach(i=>$(i).addEventListener('input',e=>{if(e.isTrusted)ed[i]=1}));
   const auto=()=>{const name=mp.value.trim(),mrp=num($('mm').value);if(!name||!mrp){$('est').innerHTML='<div class="mute">Product aur MRP daalo, baaki rate, GST, vendor apne aap aayega.</div>';return}
@@ -238,7 +240,7 @@ async function finishLot(){
   const d=today();good.forEach(l=>{const dup=POOL.find(x=>x.status==='pending'&&x.party===LOT.party&&nk(x.prod)===nk(l.prod)&&nb(x.batch)===nb(l.batch)&&nk(x.vend)===nk(l.vend||''));if(dup){dup.qty+=l.qty;return}POOL.push({id:Date.now()+Math.random(),date:d,party:LOT.party,prod:l.prod,co:l.co,batch:l.batch,exp:l.exp,mrp:l.mrp,qty:l.qty,rate:l.pNet||0,gst:l.pGst||0,vend:l.vend||'',gstin:l.vgstin||'',manual:!!l.manual,status:'pending'})});
   await savePool();
   let bill=null;
-  if(LOT.own&&good.length){SET.seq.CN++;SET.partyInfo=SET.partyInfo||{};if(LOT.party)SET.partyInfo[LOT.party]=LOT.pi||{};await saveSet();bill={type:'CN',no:'EXP-CN-'+String(SET.seq.CN).padStart(4,'0'),date:d,party:LOT.party,pinfo:LOT.pi||{},lines:good.map(l=>({prod:l.prod,co:l.co,batch:l.batch,exp:l.exp,mrp:l.mrp,qty:l.qty,rate:l.cRate||0,gst:l.cGst||0})),back:back.map(l=>({batch:l.batch,qty:l.qty}))};
+  if(LOT.own&&good.length){SET.seq.CN++;SET.partyInfo=SET.partyInfo||{};if(LOT.party)SET.partyInfo[LOT.party]=LOT.pi||{};await saveSet();bill={type:'CN',no:'EXP-CN-'+String(SET.seq.CN).padStart(4,'0'),date:d,party:LOT.party,pinfo:LOT.pi||{},less:lessPct(),lines:good.map(l=>({prod:l.prod,co:l.co,batch:l.batch,exp:l.exp,mrp:l.mrp,qty:l.qty,net:l.cRate||0,rate:afterLess(l.cRate,lessPct()),gst:l.cGst||0})),back:back.map(l=>({batch:l.batch,qty:l.qty}))};
     BILLS.unshift(bill);await saveBills()}
   LOT={party:'',own:LOT.own,lines:[]};TAB='party';render();
   if(bill)showDoc(bill);else alert(good.length+' line company list me chali gayi'+(back.length?'. '+back.length+' line party ko wapas.':''))}
@@ -289,18 +291,20 @@ function viewBills(){
   $('main').querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>showDoc(BILLS[+x.dataset.i]))}
 function totals(b){let tax=0,g={};b.lines.forEach(l=>{const a=l.qty*l.rate;tax+=a;g[l.gst]=(g[l.gst]||0)+a*l.gst/100});const gst=Object.values(g).reduce((a,c)=>a+c,0),raw=tax+gst,grand=Math.round(raw);return {tax,g,gst,raw,grand,round:grand-raw}}
 function showDoc(b){
-  const me=SET.me||{},t=totals(b),isPR=b.type==='PR',gst=(isPR?b.gstin:'27')||'',intra=!gst||String(gst).startsWith('27');
-  const gl=Object.keys(t.g).filter(k=>t.g[k]).map(k=>intra?`<tr><td colspan="9" class="r">CGST ${k/2}%</td><td class="r">${money(t.g[k]/2)}</td></tr><tr><td colspan="9" class="r">SGST ${k/2}%</td><td class="r">${money(t.g[k]/2)}</td></tr>`:`<tr><td colspan="9" class="r">IGST ${k}%</td><td class="r">${money(t.g[k])}</td></tr>`).join('');
+  const me=SET.me||{},t=totals(b),isPR=b.type==='PR',hasLess=!isPR&&b.less!=null,span=hasLess?11:9,gst=(isPR?b.gstin:'27')||'',intra=!gst||String(gst).startsWith('27');
+  const gl=Object.keys(t.g).filter(k=>t.g[k]).map(k=>intra?`<tr><td colspan="${span}" class="r">CGST ${k/2}%</td><td class="r">${money(t.g[k]/2)}</td></tr><tr><td colspan="${span}" class="r">SGST ${k/2}%</td><td class="r">${money(t.g[k]/2)}</td></tr>`:`<tr><td colspan="${span}" class="r">IGST ${k}%</td><td class="r">${money(t.g[k])}</td></tr>`).join('');
   $('doc').innerHTML=`<div class="docbar"><button class="btn" id="dp">🖨 Print / PDF</button><button class="btn alt" id="dx">✕ Band</button><button class="btn alt" id="dd">🗑 Bill aur uske product hatao</button></div>
   <div class="paper"><div class="hd"><div><h1>${CO.name}</h1>${CO.addr}<br>GSTIN: ${CO.gstin} · D.L. No: ${CO.dl}${me.phone?'<br>Ph: '+esc(me.phone)+(me.email?' · '+esc(me.email):''):''}</div><div class="r"><b>${esc(b.no)}</b><br>Date: ${esc(dmy(b.date))}</div></div>
   <h2>${isPR?'PURCHASE RETURN (EXPIRY / DAMAGE)':'CREDIT NOTE (EXPIRY RETURN)'}</h2>
   <div class="two"><div><b>${isPR?'Return to (Vendor):':'Party:'}</b><br>${esc(isPR?b.vend:b.party)}${isPR?'<br>'+esc(b.addr||'')+'<br>GSTIN: '+esc(b.gstin||'')+(b.dl?'<br>D.L. No: '+esc(b.dl):'')+(b.phone?'<br>Ph: '+esc(b.phone):''):(b.pinfo?(b.pinfo.pad?'<br>'+esc(b.pinfo.pad):'')+(b.pinfo.pg?'<br>GSTIN: '+esc(b.pinfo.pg):'')+(b.pinfo.pph?'<br>Ph: '+esc(b.pinfo.pph):''):'')}</div><div><b>From:</b><br>${CO.name}<br>${isPR?'Expiry / near-expiry maal wapas.':'Expiry maal party se wapas liya gaya.'}</div></div>
-  <table><tr><th>#</th><th>Product</th><th>Company</th><th>Batch</th><th>Exp</th><th class="r">MRP</th><th class="r">Qty</th><th class="r">Net rate</th><th class="r">GST%</th><th class="r">Amount</th></tr>
-  ${b.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.prod)}</td><td>${esc(l.co)}</td><td>${esc(l.batch)}</td><td>${esc(l.exp)}</td><td class="r">${money(l.mrp)}</td><td class="r">${l.qty}</td><td class="r">${money(l.rate)}</td><td class="r">${l.gst}</td><td class="r">${money(l.qty*l.rate)}</td></tr>`).join('')}
-  <tr class="tot"><td colspan="9" class="r">Taxable value</td><td class="r">${money(t.tax)}</td></tr>${gl}<tr><td colspan="9" class="r">Round off</td><td class="r">${money(t.round)}</td></tr><tr class="tot"><td colspan="9" class="r">TOTAL</td><td class="r">₹ ${money(t.grand)}</td></tr></table>
+  ${isPR?`<table><tr><th>#</th><th>Product</th><th>Batch</th><th class="r">MRP</th><th class="r">Qty</th></tr>
+  ${b.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.prod)}</td><td>${esc(l.batch)}</td><td class="r">${money(l.mrp)}</td><td class="r">${l.qty}</td></tr>`).join('')}</table>`
+  :`<table><tr><th>#</th><th>Product</th><th>Company</th><th>Batch</th><th>Exp</th><th class="r">MRP</th><th class="r">Qty</th>${hasLess?`<th class="r">Net rate</th><th class="r">Less ${b.less}%</th><th class="r">Credit rate</th>`:'<th class="r">Net rate</th>'}<th class="r">GST%</th><th class="r">Amount</th></tr>
+  ${b.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.prod)}</td><td>${esc(l.co)}</td><td>${esc(l.batch)}</td><td>${esc(l.exp)}</td><td class="r">${money(l.mrp)}</td><td class="r">${l.qty}</td>${hasLess?`<td class="r">${money(l.net)}</td><td class="r">−${money(l.net-l.rate)}</td>`:''}<td class="r">${money(l.rate)}</td><td class="r">${l.gst}</td><td class="r">${money(l.qty*l.rate)}</td></tr>`).join('')}
+  <tr class="tot"><td colspan="${span}" class="r">Taxable value</td><td class="r">${money(t.tax)}</td></tr>${gl}<tr><td colspan="${span}" class="r">Round off</td><td class="r">${money(t.round)}</td></tr><tr class="tot"><td colspan="${span}" class="r">TOTAL</td><td class="r">₹ ${money(t.grand)}</td></tr></table>`}
   ${b.back&&b.back.length?`<p><b>Party ko wapas (hamari purchase me nahi):</b> ${b.back.map(x=>esc(x.batch)+' x'+x.qty).join(', ')}</p>`:''}
-  <p style="margin-top:8px">Net rate = company bill ka rate, scheme/discount ke baad (GST se pehle).</p>
-  ${me.bank?'<p>Bank / UPI: '+esc(me.bank)+'</p>':''}<div class="sign"><div>Receiver's sign</div><div>For ${CO.name}</div></div></div>`;
+  ${isPR?'':`<p style="margin-top:8px">Net rate = scheme/discount ke baad ka rate (GST se pehle).${hasLess?' Expiry return par '+b.less+'% less karke credit diya gaya hai.':''}</p>`}
+  ${!isPR&&me.bank?'<p>Bank / UPI: '+esc(me.bank)+'</p>':''}<div class="sign"><div>Receiver's sign</div><div>For ${CO.name}</div></div></div>`;
   $('doc').classList.remove('hide');$('dx').onclick=()=>$('doc').classList.add('hide');$('dp').onclick=()=>window.print();
   $('dd').onclick=async function(){if(!this.dataset.sure){this.dataset.sure=1;this.textContent='Pakka? Dobara dabao';setTimeout(()=>{this.dataset.sure='';this.textContent='🗑 Bill aur uske product hatao'},3000);return}POOL=POOL.filter(x=>x.bill!==b.no);BILLS=BILLS.filter(x=>x!==b);await savePool();await saveBills();$('doc').classList.add('hide');render()}}
 
@@ -310,7 +314,7 @@ function viewData(){
   if(all.length){let [y,mo]=all[0].split('-').map(Number);const [y2,m2]=all[all.length-1].split('-').map(Number);while(y<y2||(y===y2&&mo<=m2)){const k=y+'-'+String(mo).padStart(2,'0');if(!ms.has(k))gaps.push(k);mo++;if(mo>12){mo=1;y++}}}
   $('main').innerHTML=`<div class="card"><h3>Data load karo</h3><div class="mute">Ye data sirf aapke is phone/laptop me rehta hai, kahin upload nahi hota.<br>Chuno: <b>Expiry_Data.json</b> (pehli baar), ya Localwell ki <b>Purchase &amp; Return Product-Level Detail</b> / <b>Sale &amp; Return Product-Level Detail</b> CSV (jitni chaho).</div>
     <input type="file" id="ff" multiple accept=".json,.csv,text/csv,application/json" style="margin-top:10px"><div id="fo"></div></div>
-  <div class="card"><h3>Estimate ke rule</h3><div class="mute">Sirf andaze wale rate par lagta hai (jab batch purchase me nahi mili).</div><div class="row2"><div><label>Party rate kitna % kam</label><input type="number" id="scut" value="${SET.cut==null?10:SET.cut}"></div><div><label>Company rate kitna % zyada</label><input type="number" id="sup" value="${SET.up==null?5:SET.up}"></div></div></div>
+  <div class="card"><h3>Expiry ke rule</h3><div class="mute">Party credit note me net rate se less hamesha lagta hai. Company rate wala % sirf andaze par (jab batch purchase me nahi mili).</div><div class="row2"><div><label>Party credit note me kitna % less</label><input type="number" id="sless" value="${lessPct()}"></div><div><label>Company rate kitna % zyada (andaza)</label><input type="number" id="sup" value="${SET.up==null?5:SET.up}"></div></div></div>
   <div class="card"><h3>Abhi data me</h3>Purchase: <b>${DATA.purchases.length}</b> · Sale: <b>${DATA.sales.length}</b> · Party: <b>${PARTIES.length}</b> · Vendor: <b>${VENDS.length}</b>
     ${gaps.length?`<div class="msg warn">Purchase data me ye mahine khali hain: <b>${gaps.join(', ')}</b>. In mahino ki purchase CSV load karo, warna in mahino ka maal "batch nahi mili" dikhega.</div>`:''}
     <div class="btns"><button class="btn bad sm" id="wipe">Purchase/Sale data hatao</button></div></div>`;
@@ -318,7 +322,7 @@ function viewData(){
       if(/\.json$/i.test(f.name)){try{const j=JSON.parse(t);if(j.purchases&&j.sales){DATA={purchases:j.purchases,sales:j.sales};out.push('JSON: '+j.purchases.length+' purchase, '+j.sales.length+' sale')}else out.push(f.name+': format galat')}catch(er){out.push(f.name+': file kharab')}}
       else{const er=importCsv(t,out);if(er)out.push(f.name+': '+er)}}
     await saveData();buildIndex();viewData();$('fo').innerHTML='<div class="msg ok">'+out.map(esc).join('<br>')+'</div>'};
-  $('scut').onchange=()=>{SET.cut=num($('scut').value);saveSet()};$('sup').onchange=()=>{SET.up=num($('sup').value);saveSet()};
+  $('sless').onchange=()=>{SET.less=num($('sless').value);saveSet()};$('sup').onchange=()=>{SET.up=num($('sup').value);saveSet()};
   $('wipe').onclick=async()=>{if(confirm('Purchase aur sale data hata dein? (Company list aur bills nahi hatengi)')){DATA={purchases:[],sales:[]};await saveData();buildIndex();viewData()}}}
 
 loadAll();
