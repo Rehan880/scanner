@@ -145,19 +145,16 @@ function viewParty(){
   const L=LOT.lines;
   m.innerHTML=`<div class="card"><h3>Party</h3>
     <input type="search" id="pq" placeholder="Party ka naam likho (2-3 letter)" autocomplete="off" value="${esc(LOT.party)}">
-    <div id="psug"></div>
+    <div id="psug"></div><div class="row3"><div><label>Party GSTIN</label><input type="text" id="pg"></div><div><label>Phone</label><input type="text" id="pph"></div><div><label>Address</label><input type="text" id="pad"></div></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="own" ${LOT.own?'checked':''} style="width:22px;height:22px"> Hamari party hai (credit note banega)</label></div>
-  <div class="card"><h3>Expiry maal jodo</h3>
-    <div class="row2"><div><label>Batch number</label><input type="text" id="bn" placeholder="jaise B2503" autocomplete="off"></div><div><label>Quantity</label><input type="number" id="bq" inputmode="numeric" value="1" min="1"></div></div>
-    <div class="btns"><button class="btn" id="bgo">Batch check karo</button></div>
-    <div id="bres"></div></div>
+  <div class="card"><h3>Expiry maal jodo</h3><label>1. Product</label><input type="search" id="np" placeholder="Product ka naam likho (2-3 letter)" autocomplete="off" value="${esc(NP.prod||'')}"><div id="nps"></div><div id="nflow"></div></div>
   <div class="card"><h3>Is party ki list (${L.length})</h3>${L.length?lotTable():'<div class="mute">Abhi koi maal nahi jura.</div>'}
     <div class="btns"><button class="btn" id="fin" ${L.length?'':'disabled'}>Pura karo (bill + company list)</button><button class="btn alt" id="clr" ${L.length?'':'disabled'}>List saaf karo</button></div></div>`;
   const pq=$('pq'),ps=$('psug');
   const drawP=()=>{const q=nk(pq.value);LOT.party=pq.value.trim();ps.innerHTML=q.length>=2?`<div class="sug">${PARTIES.filter(p=>nk(p).includes(q)).slice(0,10).map(p=>`<button data-p="${esc(p)}">${esc(p)}</button>`).join('')||'<div class="mute" style="padding:9px">Party list me nahi. Naam jaisa likha hai wahi rahega.</div>'}</div>`:''};
-  pq.oninput=drawP;ps.onclick=e=>{const b=e.target.closest('[data-p]');if(b){LOT.party=b.dataset.p;pq.value=b.dataset.p;ps.innerHTML=''}};
-  $('own').onchange=e=>{LOT.own=e.target.checked};
-  $('bgo').onclick=()=>checkBatch();$('bn').onkeydown=e=>{if(e.key==='Enter')checkBatch()};
+  pq.oninput=drawP;ps.onclick=e=>{const b=e.target.closest('[data-p]');if(b){LOT.party=b.dataset.p;pq.value=b.dataset.p;ps.innerHTML='';LOT.pi=Object.assign({},(SET.partyInfo||{})[LOT.party]||{});['pg','pph','pad'].forEach(i=>$(i).value=LOT.pi[i]||'')}};
+  $('own').onchange=e=>{LOT.own=e.target.checked};['pg','pph','pad'].forEach(i=>{$(i).value=(LOT.pi&&LOT.pi[i])||'';$(i).onchange=()=>{LOT.pi=LOT.pi||{};LOT.pi[i]=$(i).value.trim()}});
+  npInit();
   $('clr').onclick=()=>{if(confirm('Is party ki list saaf karein?')){LOT.lines=[];viewParty()}};
   $('fin').onclick=finishLot;
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{LOT.lines.splice(+b.dataset.del,1);viewParty()});
@@ -241,7 +238,7 @@ async function finishLot(){
   const d=today();good.forEach(l=>{const dup=POOL.find(x=>x.status==='pending'&&x.party===LOT.party&&nk(x.prod)===nk(l.prod)&&nb(x.batch)===nb(l.batch)&&nk(x.vend)===nk(l.vend||''));if(dup){dup.qty+=l.qty;return}POOL.push({id:Date.now()+Math.random(),date:d,party:LOT.party,prod:l.prod,co:l.co,batch:l.batch,exp:l.exp,mrp:l.mrp,qty:l.qty,rate:l.pNet||0,gst:l.pGst||0,vend:l.vend||'',gstin:l.vgstin||'',manual:!!l.manual,status:'pending'})});
   await savePool();
   let bill=null;
-  if(LOT.own&&good.length){SET.seq.CN++;await saveSet();bill={type:'CN',no:'EXP-CN-'+String(SET.seq.CN).padStart(4,'0'),date:d,party:LOT.party,lines:good.map(l=>({prod:l.prod,co:l.co,batch:l.batch,exp:l.exp,mrp:l.mrp,qty:l.qty,rate:l.cRate||0,gst:l.cGst||0})),back:back.map(l=>({batch:l.batch,qty:l.qty}))};
+  if(LOT.own&&good.length){SET.seq.CN++;SET.partyInfo=SET.partyInfo||{};if(LOT.party)SET.partyInfo[LOT.party]=LOT.pi||{};await saveSet();bill={type:'CN',no:'EXP-CN-'+String(SET.seq.CN).padStart(4,'0'),date:d,party:LOT.party,pinfo:LOT.pi||{},lines:good.map(l=>({prod:l.prod,co:l.co,batch:l.batch,exp:l.exp,mrp:l.mrp,qty:l.qty,rate:l.cRate||0,gst:l.cGst||0})),back:back.map(l=>({batch:l.batch,qty:l.qty}))};
     BILLS.unshift(bill);await saveBills()}
   LOT={party:'',own:LOT.own,lines:[]};TAB='party';render();
   if(bill)showDoc(bill);else alert(good.length+' line company list me chali gayi'+(back.length?'. '+back.length+' line party ko wapas.':''))}
@@ -258,14 +255,16 @@ function viewCo(){
   const lines=CVEND==='__new'?[]:(g.get(CVEND)||[]);const vinfo=SET.vend[CVEND]||{};const vm=VENDS.find(v=>v.name===CVEND)||{};
   m.innerHTML=`<div class="card"><button class="btn alt sm" id="bk">◀ Peeche</button><h3 style="margin-top:10px">${esc(CVEND==='__new'?'Naya vendor':(CVEND||'Vendor chuno'))}</h3>
     ${CVEND===''||CVEND==='__new'?`<label>Vendor ka naam</label><input type="text" id="vn" list="vl2" value="${esc(CVEND==='__new'?'':'')}"><datalist id="vl2">${VENDS.map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist>`:''}
-    <div class="row2"><div><label>GSTIN</label><input type="text" id="vg" value="${esc(vinfo.gstin||vm.gstin||'')}"></div><div><label>Address</label><input type="text" id="va" value="${esc(vinfo.addr||'')}"></div></div></div>
+    <div class="row2"><div><label>GSTIN</label><input type="text" id="vg" value="${esc(vinfo.gstin||vm.gstin||'')}"></div><div><label>Address</label><input type="text" id="va" value="${esc(vinfo.addr||'')}"></div></div>
+    <div class="row2"><div><label>Phone</label><input type="text" id="vp" value="${esc(vinfo.phone||'')}"></div><div><label>D.L. No.</label><input type="text" id="vd" value="${esc(vinfo.dl||'')}"></div></div></div>
   <div class="card"><h3>Maal (${lines.length})</h3>${lines.length?`<div class="tw"><table><tr><th></th><th>Product</th><th>Batch</th><th>Exp</th><th>MRP</th><th>Qty</th><th>Net rate</th><th>GST%</th><th></th></tr>${lines.map(x=>`<tr data-id="${x.id}"><td><input type="checkbox" class="ck" checked style="width:20px;height:20px"></td><td><b>${esc(x.prod)}</b><br><span class="mute">${esc(x.co)} · ${esc(x.party||'')}</span></td><td>${esc(x.batch)}</td><td>${esc(x.exp)}</td><td>${money(x.mrp)}</td><td><input type="number" data-f="qty" value="${x.qty}"></td><td><input type="number" step="0.01" data-f="rate" value="${x.rate}"></td><td><input type="number" data-f="gst" value="${x.gst}"></td><td><button class="btn bad sm" data-rm="${x.id}">✕</button></td></tr>`).join('')}</table></div>`:'<div class="mute">Abhi koi line nahi. Neeche se khud jodo.</div>'}</div>
   <div class="card"><h3>➕ Is vendor ke liye khud maal jodo</h3><div class="mute">Jo maal is company se nahi aaya par wo le leti hai.</div>
     <label>Product</label><input type="text" id="xp" autocomplete="off"><div id="xps"></div>
     <div class="row3"><div><label>Batch</label><input type="text" id="xb"></div><div><label>Expiry</label><input type="text" id="xe" placeholder="08/27"></div><div><label>Qty</label><input type="number" id="xq" value="1"></div></div>
     <div class="row3"><div><label>MRP</label><input type="number" id="xm" step="0.01"></div><div><label>Net rate</label><input type="number" id="xr" step="0.01"></div><div><label>GST %</label><input type="number" id="xg" value="12"></div></div>
     <input type="hidden" id="xc"><div class="btns"><button class="btn alt" id="xadd">Jodo</button></div></div>
-  <div class="btns"><button class="btn" id="mk" ${lines.length?'':'disabled'}>Purchase Return bill banao</button></div>`;
+  <div class="btns"><button class="btn" id="mk" ${lines.length?'':'disabled'}>Purchase Return bill banao</button></div>
+  <div class="btns"><button class="btn alt" id="rmall" ${lines.length?'':'disabled'}>🗑 Saare product hatao</button></div>`;
   $('bk').onclick=()=>{CVEND='';viewCo()};
   const xp=$('xp');xp.oninput=()=>{const f=findProds(xp.value);$('xps').innerHTML=f.length?`<div class="sug">${f.map((p,i)=>`<button data-i="${i}">${esc(p.name)} <small>${esc(p.co)}</small></button>`).join('')}</div>`:'';$('xps').onclick=e=>{const x=e.target.closest('[data-i]');if(x){const p=f[+x.dataset.i];xp.value=p.name;$('xc').value=p.co;$('xps').innerHTML=''}}};
   const vendName=()=>CVEND==='__new'||CVEND===''?($('vn')?$('vn').value.trim():''):CVEND;
@@ -274,13 +273,14 @@ function viewCo(){
     savePool();CVEND=v;viewCo()};
   m.querySelectorAll('tr[data-id]').forEach(tr=>tr.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{const x=POOL.find(p=>String(p.id)===tr.dataset.id);if(x){x[i.dataset.f]=num(i.value);savePool()}}));
   m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Pakka?';setTimeout(()=>{b.dataset.sure='';b.textContent='✕'},3000);return}POOL=POOL.filter(p=>String(p.id)!==b.dataset.rm);await savePool();viewCo()});
+  $('rmall').onclick=async function(){if(!this.dataset.sure){this.dataset.sure=1;this.textContent='Pakka? Dobara dabao';setTimeout(()=>{this.dataset.sure='';this.textContent='🗑 Saare product hatao'},3000);return}const ids=new Set(lines.map(x=>x.id));POOL=POOL.filter(p=>!ids.has(p.id));await savePool();CVEND='';viewCo()};
   $('mk').onclick=async()=>{
     const v=vendName();if(!v){alert('Vendor ka naam likho');return}
     const sel=[...m.querySelectorAll('tr[data-id]')].filter(tr=>tr.querySelector('.ck').checked).map(tr=>POOL.find(p=>String(p.id)===tr.dataset.id)).filter(Boolean);
     if(!sel.length){alert('Koi line nahi chuni');return}
-    SET.vend[v]={gstin:$('vg').value.trim(),addr:$('va').value.trim()};SET.seq.PR++;await saveSet();
+    SET.vend[v]={gstin:$('vg').value.trim(),addr:$('va').value.trim(),phone:$('vp').value.trim(),dl:$('vd').value.trim()};SET.seq.PR++;await saveSet();
     const no='EXP-PR-'+String(SET.seq.PR).padStart(4,'0');
-    const bill={type:'PR',no,date:today(),vend:v,gstin:SET.vend[v].gstin,addr:SET.vend[v].addr,lines:sel.map(x=>({prod:x.prod,co:x.co,batch:x.batch,exp:x.exp,mrp:x.mrp,qty:x.qty,rate:x.rate,gst:x.gst}))};
+    const bill={type:'PR',no,date:today(),vend:v,gstin:SET.vend[v].gstin,addr:SET.vend[v].addr,phone:SET.vend[v].phone,dl:SET.vend[v].dl,lines:sel.map(x=>({prod:x.prod,co:x.co,batch:x.batch,exp:x.exp,mrp:x.mrp,qty:x.qty,rate:x.rate,gst:x.gst}))};
     sel.forEach(x=>{x.status='billed';x.bill=no;x.vend=v});await savePool();BILLS.unshift(bill);await saveBills();CVEND='';viewCo();showDoc(bill)}}
 
 /* bills */
@@ -289,19 +289,20 @@ function viewBills(){
   $('main').querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>showDoc(BILLS[+x.dataset.i]))}
 function totals(b){let tax=0,g={};b.lines.forEach(l=>{const a=l.qty*l.rate;tax+=a;g[l.gst]=(g[l.gst]||0)+a*l.gst/100});const gst=Object.values(g).reduce((a,c)=>a+c,0),raw=tax+gst,grand=Math.round(raw);return {tax,g,gst,raw,grand,round:grand-raw}}
 function showDoc(b){
-  const t=totals(b),isPR=b.type==='PR',gst=(isPR?b.gstin:'27')||'',intra=!gst||String(gst).startsWith('27');
+  const me=SET.me||{},t=totals(b),isPR=b.type==='PR',gst=(isPR?b.gstin:'27')||'',intra=!gst||String(gst).startsWith('27');
   const gl=Object.keys(t.g).filter(k=>t.g[k]).map(k=>intra?`<tr><td colspan="9" class="r">CGST ${k/2}%</td><td class="r">${money(t.g[k]/2)}</td></tr><tr><td colspan="9" class="r">SGST ${k/2}%</td><td class="r">${money(t.g[k]/2)}</td></tr>`:`<tr><td colspan="9" class="r">IGST ${k}%</td><td class="r">${money(t.g[k])}</td></tr>`).join('');
-  $('doc').innerHTML=`<div class="docbar"><button class="btn" id="dp">🖨 Print / PDF</button><button class="btn alt" id="dx">✕ Band</button></div>
-  <div class="paper"><div class="hd"><div><h1>${CO.name}</h1>${CO.addr}<br>GSTIN: ${CO.gstin} · D.L. No: ${CO.dl}</div><div class="r"><b>${esc(b.no)}</b><br>Date: ${esc(dmy(b.date))}</div></div>
+  $('doc').innerHTML=`<div class="docbar"><button class="btn" id="dp">🖨 Print / PDF</button><button class="btn alt" id="dx">✕ Band</button><button class="btn alt" id="dd">🗑 Bill aur uske product hatao</button></div>
+  <div class="paper"><div class="hd"><div><h1>${CO.name}</h1>${CO.addr}<br>GSTIN: ${CO.gstin} · D.L. No: ${CO.dl}${me.phone?'<br>Ph: '+esc(me.phone)+(me.email?' · '+esc(me.email):''):''}</div><div class="r"><b>${esc(b.no)}</b><br>Date: ${esc(dmy(b.date))}</div></div>
   <h2>${isPR?'PURCHASE RETURN (EXPIRY / DAMAGE)':'CREDIT NOTE (EXPIRY RETURN)'}</h2>
-  <div class="two"><div><b>${isPR?'Return to (Vendor):':'Party:'}</b><br>${esc(isPR?b.vend:b.party)}${isPR?'<br>'+esc(b.addr||'')+'<br>GSTIN: '+esc(b.gstin||''):''}</div><div><b>From:</b><br>${CO.name}<br>${isPR?'Expiry / near-expiry maal wapas.':'Expiry maal party se wapas liya gaya.'}</div></div>
+  <div class="two"><div><b>${isPR?'Return to (Vendor):':'Party:'}</b><br>${esc(isPR?b.vend:b.party)}${isPR?'<br>'+esc(b.addr||'')+'<br>GSTIN: '+esc(b.gstin||'')+(b.dl?'<br>D.L. No: '+esc(b.dl):'')+(b.phone?'<br>Ph: '+esc(b.phone):''):(b.pinfo?(b.pinfo.pad?'<br>'+esc(b.pinfo.pad):'')+(b.pinfo.pg?'<br>GSTIN: '+esc(b.pinfo.pg):'')+(b.pinfo.pph?'<br>Ph: '+esc(b.pinfo.pph):''):'')}</div><div><b>From:</b><br>${CO.name}<br>${isPR?'Expiry / near-expiry maal wapas.':'Expiry maal party se wapas liya gaya.'}</div></div>
   <table><tr><th>#</th><th>Product</th><th>Company</th><th>Batch</th><th>Exp</th><th class="r">MRP</th><th class="r">Qty</th><th class="r">Net rate</th><th class="r">GST%</th><th class="r">Amount</th></tr>
   ${b.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.prod)}</td><td>${esc(l.co)}</td><td>${esc(l.batch)}</td><td>${esc(l.exp)}</td><td class="r">${money(l.mrp)}</td><td class="r">${l.qty}</td><td class="r">${money(l.rate)}</td><td class="r">${l.gst}</td><td class="r">${money(l.qty*l.rate)}</td></tr>`).join('')}
   <tr class="tot"><td colspan="9" class="r">Taxable value</td><td class="r">${money(t.tax)}</td></tr>${gl}<tr><td colspan="9" class="r">Round off</td><td class="r">${money(t.round)}</td></tr><tr class="tot"><td colspan="9" class="r">TOTAL</td><td class="r">₹ ${money(t.grand)}</td></tr></table>
   ${b.back&&b.back.length?`<p><b>Party ko wapas (hamari purchase me nahi):</b> ${b.back.map(x=>esc(x.batch)+' x'+x.qty).join(', ')}</p>`:''}
   <p style="margin-top:8px">Net rate = company bill ka rate, scheme/discount ke baad (GST se pehle).</p>
-  <div class="sign"><div>Receiver's sign</div><div>For ${CO.name}</div></div></div>`;
-  $('doc').classList.remove('hide');$('dx').onclick=()=>$('doc').classList.add('hide');$('dp').onclick=()=>window.print()}
+  ${me.bank?'<p>Bank / UPI: '+esc(me.bank)+'</p>':''}<div class="sign"><div>Receiver's sign</div><div>For ${CO.name}</div></div></div>`;
+  $('doc').classList.remove('hide');$('dx').onclick=()=>$('doc').classList.add('hide');$('dp').onclick=()=>window.print();
+  $('dd').onclick=async function(){if(!this.dataset.sure){this.dataset.sure=1;this.textContent='Pakka? Dobara dabao';setTimeout(()=>{this.dataset.sure='';this.textContent='🗑 Bill aur uske product hatao'},3000);return}POOL=POOL.filter(x=>x.bill!==b.no);BILLS=BILLS.filter(x=>x!==b);await savePool();await saveBills();$('doc').classList.add('hide');render()}}
 
 /* data tab */
 function viewData(){
@@ -321,5 +322,49 @@ function viewData(){
   $('wipe').onclick=async()=>{if(confirm('Purchase aur sale data hata dein? (Company list aur bills nahi hatengi)')){DATA={purchases:[],sales:[]};await saveData();buildIndex();viewData()}}}
 
 loadAll();
+
+/* ---------- naya flow: product -> batch -> MRP -> vendor ---------- */
+let NP={prod:'',co:''};
+const r2=x=>Math.round((Number(x)||0)*100)/100;
+function npInit(){const np=$('np');
+  const sug=()=>{const t=np.value.trim(),f=findProds(t);
+    $('nps').innerHTML=t.length>=2&&np.value!==NP.prod?(f.length?`<div class="sug">${f.map((p,i)=>`<button data-i="${i}">${esc(p.name)} <small>${esc(p.co)}</small></button>`).join('')}</div>`:(t.length>=3?`<button class="btn alt sm" id="nnew">➕ "${esc(t)}" naya product, aage badho</button>`:'')):'';
+    $('nps').onclick=e=>{const x=e.target.closest('[data-i]');if(x){const p=f[+x.dataset.i];NP={prod:p.name,co:p.co};np.value=p.name;$('nps').innerHTML='';npFlow()}else if(e.target.id==='nnew'){NP={prod:t,co:''};$('nps').innerHTML='';npFlow()}}};
+  np.oninput=()=>{NP={prod:'',co:''};$('nflow').innerHTML='';sug()};
+  if(NP.prod)npFlow()}
+function npFlow(){
+  const pk=nk(NP.prod),hist=PP.get(pk)||[];
+  const mrps=[...new Set(hist.map(r=>r.mrp).filter(x=>x>0))];(SP.get(pk)||[]).forEach(x=>{if(x.mrp>0&&!mrps.some(y=>Math.abs(y-x.mrp)<0.01))mrps.push(x.mrp)});mrps.sort((a,b)=>b-a);
+  $('nflow').innerHTML=`<div class="row2"><div><label>2. Batch number</label><input type="text" id="nb" autocomplete="off" placeholder="jaise B2503"></div><div><label>Quantity</label><input type="number" id="nq" inputmode="numeric" value="1" min="1"></div></div>
+    <div class="row2"><div><label>3. MRP</label><input type="number" id="nm" step="0.01" inputmode="decimal" placeholder="MRP"></div><div><label>Expiry (MM/YY)</label><input type="text" id="ne" placeholder="08/27"></div></div>
+    ${mrps.length?`<div class="btns">${mrps.slice(0,6).map(x=>`<button class="btn alt sm" data-mrp="${x}">₹${money(x)}</button>`).join('')}</div>`:''}
+    <div id="nbm"></div><div id="nvend"></div>`;
+  const run=()=>{
+    const b=$('nb').value.trim(),mrp=num($('nm').value),bm=b?batchMatches(b).filter(c=>nk(c.prod)===pk):[],best=bm.length?bm[0].rows[0]:null;
+    $('nbm').innerHTML=!b?'':best?`<div class="msg ok">✅ Batch hamari purchase me mili: ${esc(best.vend)} · ${esc(dmy(best.date))} · net ₹${money(best.net)}</div>`:`<div class="msg warn">Batch purchase data me nahi mili. Purana (Marg) maal ho sakta hai. Neeche andaze se jodo, ya party ko wapas karo.</div>`;
+    if(!mrp&&best&&!$('nm').value){$('nm').value=best.mrp}
+    const mp=num($('nm').value),rows=mp?hist.filter(r=>near(mp,r.mrp)):hist,use=rows.length?rows:hist,g=new Map();
+    use.forEach(r=>{if(!r.vend)return;const k=nk(r.vend),o=g.get(k)||{vend:r.vend,gstin:'',n:0,last:'',net:0};o.n++;if((r.date||'')>=o.last){o.last=r.date||''}o.net=o.net?Math.min(o.net,r.net):r.net;if(r.gstin&&r.gstin.length>5)o.gstin=r.gstin;g.set(k,o)});
+    const bv=best?nk(best.vend):'';
+    const V=[...g.values()].map(o=>({...o,pend:pendVal(o.vend),isb:nk(o.vend)===bv})).sort((a,c)=>(c.isb-a.isb)||a.pend-c.pend);
+    $('nvend').innerHTML=`<label>4. Kisko dena hai (kis party/vendor se ye aaya)</label>`+(V.length?V.map((o,i)=>`<label class="cand" style="display:block;cursor:pointer"><input type="radio" name="nv" value="${i}" ${i===0?'checked':''} style="width:20px;height:20px;vertical-align:middle"> <b>${esc(o.vend)}</b> ${o.isb?'<span class="pill">✅ isi se aaya</span>':(i===0?'<span class="pill">⭐ sujhaav</span>':'')}<br><span class="mute">${o.n} baar kharida · last ${esc(dmy(o.last))} · sabse kam net ₹${money(o.net)} · abhi expiry pending ₹${money(o.pend)}</span></label>`).join(''):'<div class="mute">Is product ka vendor data nahi hai. Neeche likho.</div>')+
+     `<label>Ya koi aur vendor</label><input type="text" id="nvm" list="vl3" placeholder="vendor chuno ya likho"><datalist id="vl3">${VENDS.map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist>
+      <div class="btns"><button class="btn" id="nadd">➕ Bill me jodo</button>${best?'':'<button class="btn alt" id="nback">Party ko wapas</button>'}</div>`;
+    $('nadd').onclick=()=>{
+      const q=num($('nq').value)||1,m=num($('nm').value),bb=$('nb').value.trim(),vm=$('nvm').value.trim();
+      if(!bb){alert('Batch number likho');return}if(!m&&!best){alert('MRP likho');return}
+      const r=document.querySelector('input[name=nv]:checked'),sv=!vm&&r?V[+r.value]:null,vend=vm||(sv?sv.vend:'');
+      const vg=sv?sv.gstin:((VENDS.find(x=>nk(x.name)===nk(vend))||{}).gstin||'');
+      const mm=m||best.mrp,o=estimate(NP.prod,NP.co,mm,LOT.party),sr=best?saleRate(NP.prod,bb,LOT.party):null;
+      const pNet=best?best.net:o.rate,pGst=best?best.gst:o.gst,cRate=sr?sr.s.net:(best?best.net:o.cRate);
+      LOT.lines.push({prod:NP.prod,co:NP.co||(best&&best.co)||'',batch:bb,exp:$('ne').value.trim()||(best&&best.exp)||'',mrp:mm,qty:q,vend,vgstin:vg,pNet,pRate:best?best.rate:pNet,pGst,cRate:r2(cRate),cGst:sr?sr.s.gst:pGst,manual:!best,cSrc:best?(sr?sr.src:'Purchase rate liya'):'Andaza: '+o.src.join(' · ')});
+      NP={prod:'',co:''};viewParty()};
+    const nb=$('nback');if(nb)nb.onclick=()=>{LOT.lines.push({prod:NP.prod,co:NP.co,batch:$('nb').value.trim(),exp:'',mrp:num($('nm').value),qty:num($('nq').value)||1,toParty:true});NP={prod:'',co:''};viewParty()}};
+  $('nb').oninput=run;$('nm').oninput=run;
+  $('nflow').onclick=e=>{const x=e.target.closest('[data-mrp]');if(x){$('nm').value=x.dataset.mrp;run()}};
+  run()}
+const viewData0=viewData;
+viewData=function(){viewData0();const me=SET.me||{};$('main').insertAdjacentHTML('beforeend',`<div class="card"><h3>Meri details (bill par aayengi)</h3><div class="mute">SIJ Lifescience, GSTIN aur D.L. pehle se hain.</div><div class="row2"><div><label>Phone</label><input type="text" id="mph" value="${esc(me.phone||'')}"></div><div><label>Email</label><input type="text" id="mem" value="${esc(me.email||'')}"></div></div><label>Bank / UPI (bill ke neeche)</label><input type="text" id="mbk" value="${esc(me.bank||'')}" placeholder="Bank, A/c no, IFSC ya UPI"><div class="btns"><button class="btn" id="msv">Save</button></div></div>`);
+  $('msv').onclick=async()=>{SET.me={phone:$('mph').value.trim(),email:$('mem').value.trim(),bank:$('mbk').value.trim()};await saveSet();alert('Save ho gaya')}};
 </script>
 </body></html>
