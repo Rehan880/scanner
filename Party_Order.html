@@ -262,7 +262,7 @@ function applyRows(rows,set,cfg,pr,co){
 async function loadData(){
   let rows=null,set=[],cfg=null,prs=[],cos=[];
   if(DEMO){const d=demoData();const im={};d.ph.forEach(i=>im[i.product_id]=i);const lw={};d.pr.forEach(l=>lw[l.product_id]=l.ledger_name);
-    rows=d.it.map(p=>({id:p.id,code:p.code,name:p.name,company:p.company,size:p.size,variant:p.variant,qty:p.system_qty,lw:lw[p.id],photo:im[p.id]&&im[p.id].storage_path,thumb:im[p.id]&&im[p.id].thumb_path,mrp:(d.prices.find(z=>z.product_id===p.id)||{}).ptr?Math.round((d.prices.find(z=>z.product_id===p.id).ptr)*1.3/5)*5:undefined}));set=d.set;prs=d.prices;cos=d.cost}
+    rows=d.it.map(p=>({id:p.id,code:p.code,name:p.name,company:p.company,size:p.size,variant:p.variant,qty:p.system_qty,lw:lw[p.id],photo:im[p.id]&&im[p.id].storage_path,thumb:im[p.id]&&im[p.id].thumb_path,mrp:(d.prices.find(z=>z.product_id===p.id)||{}).ptr?Math.round((d.prices.find(z=>z.product_id===p.id).ptr)*1.3/5)*5:undefined}));set=d.set;prs=[];cos=[]}
   else if(PROFILE.role==='party'){const a=await rpc('party_catalog'),st=await rpc('party_settings'),cf=await rpc('party_config');
     rows=a.map(x=>({id:x.id,code:x.code,name:x.name,company:x.company,size:x.size,variant:x.variant,qty:x.qty,lw:x.ledger_name,photo:x.photo_path,thumb:x.thumb_path,mrp:x.mrp}));set=st||[];cfg=cf&&typeof cf==='object'?cf:null;prs=a.map(x=>({product_id:x.id,ptr:x.ptr,scheme:x.scheme}));cos=[];
     try{lsset('sijp_cat_cache',JSON.stringify({rows,set,cfg,pr:prs,co:cos}))}catch(e){}}
@@ -435,7 +435,7 @@ function setQty(id,q){q=Math.max(0,Math.min(9999,q|0));const m=ITEMS.find(x=>x.i
   if(q>(CFG.qtyAsk||500)&&!confirm('Pakka '+q+' pieces?'))return;
   if(q)CART[id]=q;else delete CART[id];saveCart();if(navigator.vibrate){try{navigator.vibrate(8)}catch(e){}}
   document.querySelectorAll(`[data-id="${id}"]`).forEach(row=>{row.classList.toggle('sel',!!q);const i=row.querySelector('input.q');if(i&&document.activeElement!==i)i.value=q;const n=row.querySelector('input.note');if(n)n.classList.toggle('hide',!q)});if(!q&&NOTES[id]){delete NOTES[id];saveNotes()}
-  updateBar();if(m&&m.qty>0&&q>m.qty)toast('Dhyan: stock '+m.qty+' hi hai')}
+  updateBar();if(m&&m.qty>0&&m.qty<99&&q>m.qty)toast('Dhyan: stock '+m.qty+' hi hai')}
 function cartCount(){return Object.keys(CART).length}
 function updateBar(){const n=cartCount(),pcs=Object.values(CART).reduce((a,b)=>a+b,0);
   $('cartBadge').textContent=n;$('cartBadge').classList.toggle('hide',!n);
