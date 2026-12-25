@@ -161,11 +161,13 @@ main{padding:8px 8px 6px}
 </head><body>
 <div id="loginView" class="hide" style="flex:1;display:flex">
   <form class="login" id="loginForm" autocomplete="on">
-    <h1>SIJ Order</h1><p>Apni dukaan ka login. Sirf pehli baar.</p>
-    <input id="em" type="text" placeholder="Mobile number ya email" autocomplete="username" autocapitalize="none" required>
-    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+    <h1>SIJ Order</h1><p id="ltitle">Apni dukaan ka login. Sirf pehli baar.</p>
+    <div id="sufields" class="hide"><input id="shop" type="text" placeholder="Dukaan ka naam"><input id="area" type="text" placeholder="Area / jagah"></div>
+    <input id="em" type="text" placeholder="Mobile number (10 digit)" autocomplete="username" autocapitalize="none" required>
+    <input id="pw" type="password" placeholder="Password (kam se kam 6)" autocomplete="current-password" required>
     <div class="err" id="lerr"></div>
-    <button class="big" style="background:var(--brand);margin-top:0" type="submit">Login</button>
+    <button class="big" id="lgo" style="background:var(--brand);margin-top:0" type="submit">Login</button>
+    <button class="big alt" id="swap" type="button">Naye ho? Account banao</button>
   </form>
 </div>
 <div id="app" class="hide" style="flex:1;min-height:0;display:flex;flex-direction:column">
@@ -189,7 +191,7 @@ main{padding:8px 8px 6px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 "use strict";
-const VER='party order v1 · 25 Dec 2026';
+const VER='party order v2 · sign up · 25 Dec 2026';
 const SBU='https://rgilkxycbiuaxrznihej.supabase.co',KEY='sb_publishable_INKIJTUdWemjzL5h0ezidA_tf04Zyv8';
 const DEMO=/[?&]demo/.test(location.search);
 const PARTIES=[];
@@ -550,6 +552,54 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=D
   if(hiddenAt&&Date.now()-hiddenAt>15*60000&&pinData())unlock()});
 function logout(){Object.keys(localStorage).filter(k=>k.startsWith('sijp_')).forEach(k=>localStorage.removeItem(k));S=null;location.reload()}
 
+/* ---------- sign up ---------- */
+let SIGNUP=false;
+function setMode(v){SIGNUP=v;$('sufields').classList.toggle('hide',!v);$('lgo').textContent=v?'Account banao':'Login';$('swap').textContent=v?'Account pehle se hai? Login karo':'Naye ho? Account banao';
+  $('ltitle').textContent=v?'Ek baar bharo. SIJ approve karega, phir order shuru.':'Apni dukaan ka login. Sirf pehli baar.';$('lerr').textContent=''}
+async function signup(){
+  const shop=$('shop').value.trim(),area=$('area').value.trim(),mob=$('em').value.replace(/\D/g,'').slice(-10),pw=$('pw').value;
+  if(shop.length<3)throw new Error('Dukaan ka naam likho');
+  if(mob.length!==10)throw new Error('10 digit mobile number likho');
+  if(pw.length<6)throw new Error('Password kam se kam 6 akshar ka rakho');
+  const r=await raw('/auth/v1/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:mob+'@sij.local',password:pw,data:{name:shop,area}})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const m=String(j.msg||j.message||j.error_description||j.error_code||'');
+    if(/already|exists/i.test(m))throw new Error('Is number ka account pehle se hai. Login karo.');
+    throw new Error('Account nahi bana: '+(m||'HTTP '+r.status))}
+  if(!j.access_token)throw new Error('Account bana par login nahi hua. SIJ ko bolo.');
+  setSession(j)}
+function pendingScreen(){
+  $('main').innerHTML='<div style="padding:24px;text-align:center"><h2>Request SIJ ko pahunch gayi ✅</h2><p style="color:var(--mute)">SIJ approve karega, uske baad yahi PIN dalke order kar sakoge.</p><button class="big" style="background:var(--brand)" onclick="start()">Check karo, approve hua?</button><button class="big alt" onclick="if(confirm(\'Logout karein?\'))logout()">Logout</button></div>';
+  bare(true)}
+const bare=v=>['.quick','#chips','.nav','.prog','header'].forEach(q=>{const e=document.querySelector('#app '+q);if(e)e.classList.toggle('hide',v)});
+
+/* ---------- admin: nayi party approve ---------- */
+const SMEN=['Neeraj Sharma','Hassan Shaikh'];
+async function adminApprove(){
+  bare(true);$('cartbar').classList.add('hide');
+  const main=$('main');main.innerHTML='<p style="padding:20px">Aa raha hai…</p>';
+  let reqs=[],names=[];
+  try{reqs=await rpc('party_requests')}catch(e){main.innerHTML='<p style="padding:20px;color:var(--bad)">Requests nahi aayi. Party_Signup.sql chalayi?</p><button class="big alt" onclick="adminApprove()">Dobara</button>';return}
+  try{names=[...new Set((await getAll('party_rank?select=party')).map(x=>x.party))].sort()}catch(e){}
+  let ph={};try{ph=JSON.parse(lsget('sijp_smph')||'{}')}catch(e){}
+  main.innerHTML=`<h2 style="margin:6px 4px">Nayi requests (${reqs.length})</h2><p style="color:var(--mute);margin:0 4px 10px">Approve se pehle pakka karo ki ye number usi dukaan ka hai.</p>
+    <datalist id="pnames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+
+    reqs.map(r=>`<div class="li" style="display:block" data-id="${esc(r.id)}"><b>${esc(r.shop)}</b><br><small style="color:var(--mute)">${esc(r.mobile)} · ${esc(r.area||'')}</small>
+      <input class="search pp" list="pnames" placeholder="Localwell wala party naam chuno" autocomplete="off" style="margin-top:8px">
+      <select class="search sm">${SMEN.map(n=>`<option>${n}</option>`).join('')}</select>
+      <input class="search wanum" inputmode="tel" placeholder="Salesman ka WhatsApp number" value="${esc(ph[SMEN[0]]||'')}">
+      <button class="big ok" style="margin-top:0">✅ Approve</button><button class="big alt no">Mana karo</button></div>`).join('')+
+    '<button class="big alt" onclick="adminApprove()">🔄 Dobara dekho</button>';
+  main.querySelectorAll('[data-id]').forEach(c=>{
+    const q=x=>c.querySelector(x),id=c.dataset.id;
+    q('.sm').onchange=()=>{q('.wanum').value=ph[q('.sm').value]||''};
+    q('.ok').onclick=async()=>{const party=q('.pp').value.trim(),sm=q('.sm').value,num=q('.wanum').value.replace(/\D/g,'').slice(-10);
+      if(!party){toast('Party naam chuno');return}if(num.length!==10){toast('Salesman ka 10 digit number likho');return}
+      if(names.length&&!names.includes(party)&&!confirm('"'+party+'" history list me nahi hai. Spelling Localwell jaisi hai?'))return;
+      try{const res=await rpcA('approve_party',{p_id:id,p_party:party,p_sm_name:sm,p_sm_phone:num});if(res!=='ok'){toast('Approve nahi hua');return}}catch(e){toast('Approve nahi hua');return}
+      ph[sm]=num;lsset('sijp_smph',JSON.stringify(ph));toast(party+' approve ho gayi');adminApprove()};
+    q('.no').onclick=async()=>{if(!confirm('Is request ko mana karein?'))return;try{await rpcA('reject_party',{p_id:id})}catch(e){toast('Nahi hua');return}adminApprove()}})}
+
 /* ---------- aksar lete ho / pichla order ---------- */
 function freqSheet(){
   const top=ITEMS.filter(m=>!m.merged&&visible(m)&&PR[m.id]>0).sort((a,b)=>PR[b.id]-PR[a.id]).slice(0,40);
@@ -698,8 +748,11 @@ async function start(){
     if(DEMO){const dp=/party=([^&]+)/.exec(location.search);PROFILE={name:'Demo',role:'party',party:dp?decodeURIComponent(dp[1]):'Demo Medical',smPhone:'9876543210',smName:'Neeraj'}}
     else{let p;try{p=await get('user_profiles?id=eq.'+S.uid+'&select=name,role,active,party,sm_phone,sm_name')}catch(e){p=await get('user_profiles?id=eq.'+S.uid+'&select=name,role,active')}
       if(p[0]){PROFILE={name:p[0].name||'',role:p[0].role,party:p[0].party||'',smPhone:p[0].sm_phone||'',smName:p[0].sm_name||''}}
-      if(!p[0]||p[0].role!=='party'){$('main').innerHTML='<p style="padding:20px">Ye page sirf party ke order ke liye hai. Is login me party set nahi hai.</p><button class="big alt" onclick="logout()">Dusra login</button>';return}
-      if(p[0]&&!p[0].active){$('main').innerHTML='<p style="padding:20px">Ye login band hai. Admin se baat karo.</p>';return}}
+      if(!p[0]){$('main').innerHTML='<p style="padding:20px">Login adhoora hai. SIJ se baat karo.</p>';return}
+      if(p[0].role==='admin'&&p[0].active){await adminApprove();return}
+      if(!p[0].active){if(p[0].role==='counter'){if(!pinData())await createPin();pendingScreen()}else{$('main').innerHTML='<p style="padding:20px">Ye login band hai. SIJ se baat karo.</p><button class="big alt" onclick="logout()">Logout</button>';bare(true)}return}
+      if(p[0].role!=='party'){$('main').innerHTML='<p style="padding:20px">Ye page party ke order ke liye hai.</p><button class="big alt" onclick="logout()">Logout</button>';bare(true);return}
+      bare(false)}
     if(PROFILE.role==='party'){if(!PROFILE.party){$('main').innerHTML='<p style="padding:20px">Aapki party set nahi hai. SIJ se baat karo.</p>';return}PARTY=PROFILE.party;lsset('sijp_party',PARTY);$('partyBtn').style.pointerEvents='none';if(!pinData())await createPin()}
     $('ver').innerHTML=esc(VER+' · '+(PROFILE.name||'?')+' ('+(isAdmin()?'ADMIN':PROFILE.role==='party'?'party':'salesman')+') · ')+'<button id="lo" style="text-decoration:underline;color:inherit;font-size:11px">Logout</button>';
     $('lo').onclick=()=>{if(confirm('Logout karoge to password dobara lagega. Pakka?'))logout()};
@@ -730,7 +783,8 @@ $('main').addEventListener('focusin',e=>{if(e.target.classList.contains('q'))e.t
 let tx=0,ty=0;$('main').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 $('main').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6)go(dx<0?1:-1)},{passive:true});
 document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
-$('loginForm').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';try{await login($('em').value.trim(),$('pw').value);start()}catch(x){$('lerr').textContent=x.message||'Login nahi hua'}};
+$('swap').onclick=()=>setMode(!SIGNUP);
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';$('lgo').disabled=true;try{if(SIGNUP)await signup();else await login($('em').value.trim(),$('pw').value);start()}catch(x){$('lerr').textContent=x.message||'Login nahi hua'}finally{$('lgo').disabled=false}};
 $('freqBtn').onclick=freqSheet;$('pastBtn').onclick=pastSheet;
 (async function(){if(!DEMO){try{S=JSON.parse(lsget('sijp_cat_sess')||'null')}catch(e){S=null}
   if(!(S&&S.rt&&S.exp)){S=null;showLogin();return}}
