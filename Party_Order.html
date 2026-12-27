@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi"><head>
+<html lang="en" translate="no" class="notranslate"><head><meta name="google" content="notranslate">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f5c4a">
@@ -238,39 +238,39 @@ header{background:linear-gradient(120deg,var(--brand),var(--brand2),var(--brand)
 </head><body>
 <div id="loginView" class="hide" style="flex:1;display:flex">
   <form class="login" id="loginForm" autocomplete="on">
-    <h1>SIJ Order</h1><p id="ltitle">Apni dukaan ka login. Sirf pehli baar.</p>
-    <div id="sufields" class="hide"><input id="shop" type="text" placeholder="Dukaan ka naam"><input id="area" type="text" placeholder="Area / jagah"></div>
+    <h1>SIJ Order</h1><p id="ltitle">Log in to your shop. Only the first time.</p>
+    <div id="sufields" class="hide"><input id="shop" type="text" placeholder="Shop name"><input id="area" type="text" placeholder="Area / jagah"></div>
     <input id="em" type="text" placeholder="Mobile number (10 digit)" autocomplete="username" autocapitalize="none" required>
-    <input id="pw" type="password" placeholder="Password (kam se kam 6)" autocomplete="current-password" required>
+    <input id="pw" type="password" placeholder="Password (at least 6)" autocomplete="current-password" required>
     <div class="err" id="lerr"></div>
     <button class="big" id="lgo" style="background:var(--brand);margin-top:0" type="submit">Login</button>
-    <button class="big alt" id="swap" type="button">Naye ho? Account banao</button>
+    <button class="big alt" id="swap" type="button">New here? Create account</button>
   </form>
 </div>
 <div id="app" class="hide" style="flex:1;min-height:0;display:flex;flex-direction:column">
   <header>
-    <button class="party" id="partyBtn"><small>Party</small><span id="partyName">Party chuno</span></button>
-    <button class="ibtn" id="searchBtn" aria-label="Khojo">🔍</button>
+    <button class="party" id="partyBtn"><small>Party</small><span id="partyName">Choose party</span></button>
+    <button class="ibtn" id="searchBtn" aria-label="Search">🔍</button>
     <button class="ibtn" id="cartBtn" aria-label="Order">🛒<span class="badge hide" id="cartBadge">0</span></button>
     <button class="ibtn hide" id="modeBtn" aria-label="Admin tools">🛠</button>
     <button class="ibtn hide" id="admBtn" aria-label="Admin">⚙️</button>
   </header>
-  <div id="sbar"><label class="sfield">🔍<input id="live" type="search" placeholder="Product khojo" autocomplete="off" enterkeyhint="search"><button type="button" id="mic" class="hide" aria-label="Bolkar khojo">🎤</button></label><button type="button" id="viewBtn" aria-label="View badlo"></button></div>
-  <div class="quick"><button id="freqBtn">⭐ Aksar lete ho</button><button id="pastBtn">🔁 Pichla order</button></div>
+  <div id="sbar"><label class="sfield">🔍<input id="live" type="search" placeholder="Search product" autocomplete="off" enterkeyhint="search"><button type="button" id="mic" class="hide" aria-label="Speak to search">🎤</button></label><button type="button" id="viewBtn" aria-label="Change view"></button></div>
+  <div class="quick"><button id="freqBtn">⭐ You buy often</button><button id="pastBtn">🔁 Last order</button></div>
   <div class="chips" id="chips"></div>
   <main id="main"></main>
   <div class="cartbar hide" id="cartbar"></div>
   <div class="prog"><i id="progI"></i></div>
-  <div class="nav"><button id="prevBtn">◀ Pehle wala</button><button id="nextBtn" class="go">Agla ▶</button></div>
+  <div class="nav"><button id="prevBtn">◀ Back</button><button id="nextBtn" class="go">Next ▶</button></div>
   <div class="ver" id="ver"></div>
-  <nav id="tabbar"><button data-t="home" class="on"><i>🏠</i>Home</button><button data-t="freq"><i>⭐</i>Aksar</button><button data-t="past"><i>🔁</i>Pichle</button><button data-t="cart"><i>🛒</i>Order<b id="tbadge" class="hide">0</b></button></nav>
+  <nav id="tabbar"><button data-t="home" class="on"><i>🏠</i>Home</button><button data-t="freq"><i>⭐</i>Often</button><button data-t="past"><i>🔁</i>Past</button><button data-t="cart"><i>🛒</i>Order<b id="tbadge" class="hide">0</b></button></nav>
 </div>
 <div id="sheets"></div>
 <div class="toast hide" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 "use strict";
-const VER='party order v5 · 27 Dec 2026';
+const VER='party order v7 · 28 Dec 2026';
 const SBU='https://rgilkxycbiuaxrznihej.supabase.co',KEY='sb_publishable_INKIJTUdWemjzL5h0ezidA_tf04Zyv8';
 const DEMO=/[?&]demo/.test(location.search);
 const PARTIES=[];
@@ -301,7 +301,7 @@ function setSession(j){S={at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.
 async function refresh(){const r=await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.rt})});
   if(!r.ok){if(r.status>=500||r.status===429)throw new Error('HTTP '+r.status);S=null;lsset('sijp_cat_sess','');lsset('sijp_pin','');showLogin();throw new Error('login')}setSession(await r.json())}
 async function login(user,pw){const email=user.includes('@')?user:user.replace(/\D/g,'').slice(-10)+'@sij.local';const r=await raw('/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});
-  if(!r.ok)throw new Error('Number/email ya password galat hai');setSession(await r.json())}
+  if(!r.ok)throw new Error('Wrong number, email or password');setSession(await r.json())}
 async function get(path){const r=await api('/rest/v1/'+path);if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}
 async function rpcA(n,a){const r=await api('/rest/v1/rpc/'+n,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a||{})});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 async function rpc(n){const r=await api('/rest/v1/rpc/'+n,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
@@ -397,25 +397,25 @@ function suggestions(f){const ig=ignored();return FAMS.filter(g=>g!==f&&g.sc.n>0
 async function setFamily(items,fam){
   items.forEach(m=>{m.fam=fam||'';SETT[m.id]=Object.assign(SETT[m.id]||{product_id:m.id},{family:fam||null})});
   if(!DEMO){const r=await api('/rest/v1/catalog_settings?on_conflict=product_id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(items.map(m=>({product_id:m.id,family:fam||null,updated_at:new Date().toISOString()})))});
-    if(!r.ok){toast('Save nahi hua (Catalogue_setup.sql chalayi?)',3500);return false}}
+    if(!r.ok){toast('Not saved (did you run Catalogue_setup.sql?)',3500);return false}}
   return true}
 async function joinFams(f,g,nm){
   const all=[f,g].flatMap(x=>x.members.flatMap(m=>[m].concat(m.dups||[]))),name=(nm||'').trim()||(g.members.length>f.members.length?g:f).name;
   if(!await setFamily(all,name))return;
-  buildFams();const k=FAMS.find(x=>x.members.some(m=>all.includes(m)));const L=list();IDX=Math.max(0,L.indexOf(k));render();toast('Jud gaye: '+name)}
+  buildFams();const k=FAMS.find(x=>x.members.some(m=>all.includes(m)));const L=list();IDX=Math.max(0,L.indexOf(k));render();toast('Joined: '+name)}
 async function splitFam(f){
   const all=f.members.flatMap(m=>[m].concat(m.dups||[]));if(!await setFamily(all,''))return;
-  const first=all[0];buildFams();const L=list();const k=L.findIndex(x=>x.members.includes(first));IDX=Math.max(0,k);render();toast('Group alag ho gaya')}
+  const first=all[0];buildFams();const L=list();const k=L.findIndex(x=>x.members.includes(first));IDX=Math.max(0,k);render();toast('Group separated')}
 function pickSheet(f){
-  const s=openSheet('Kis se jodna hai?',`<p style="margin:0 0 8px;color:var(--mute)"><b>${esc(f.name)}</b> ko jis product ke saath jodna hai, use dhoondho.</p><input class="search" id="mq" placeholder="Naam ya company likho" autocomplete="off"><div id="ml"></div>`);
+  const s=openSheet('Join with which?',`<p style="margin:0 0 8px;color:var(--mute)"><b>${esc(f.name)}</b>: find the product to join it with.</p><input class="search" id="mq" placeholder="Type name or company" autocomplete="off"><div id="ml"></div>`);
   const body=s.querySelector('.body');let cand=[];
   const draw=()=>{const q=s.querySelector('#mq').value.trim().toLowerCase();
     cand=FAMS.filter(g=>g!==f&&g.sc.n>0&&(!q||(g.name+' '+g.company).toLowerCase().includes(q))).sort((a,b)=>(sameCo(f.cn,b.cn)-sameCo(f.cn,a.cn))||a.name.localeCompare(b.name)).slice(0,40);
-    s.querySelector('#ml').innerHTML=cand.map((g,i)=>`<button class="li" data-i="${i}"><div class="t"><b>${esc(g.name)}</b><small>${esc(g.company)} · ${g.members.filter(visible).map(m=>esc(m.size||sizeKey(m)||'')).filter(Boolean).join(', ')}</small></div></button>`).join('')||'<p style="color:var(--mute)">Kuch nahi mila</p>'};
+    s.querySelector('#ml').innerHTML=cand.map((g,i)=>`<button class="li" data-i="${i}"><div class="t"><b>${esc(g.name)}</b><small>${esc(g.company)} · ${g.members.filter(visible).map(m=>esc(m.size||sizeKey(m)||'')).filter(Boolean).join(', ')}</small></div></button>`).join('')||'<p style="color:var(--mute)">Nothing found</p>'};
   draw();s.querySelector('#mq').oninput=draw;
   s.querySelector('#ml').onclick=e=>{const bt=e.target.closest('.li');if(!bt)return;const g=cand[+bt.dataset.i];if(!g)return;
     const sizes=[f,g].map(x=>x.members.filter(visible).map(m=>esc(m.size||m.name)).join(', '));
-    body.innerHTML=`<p>Ye dono ek hi page pe aayenge:</p><div class="li" style="display:block"><b>${esc(f.name)}</b><br><small>${sizes[0]}</small></div><div class="li" style="display:block"><b>${esc(g.name)}</b><br><small>${sizes[1]}</small></div><p style="margin:12px 0 4px">Page ka naam (badal sakte ho):</p><input class="search" id="nm" value="${esc((g.members.length>f.members.length?g:f).name)}"><button class="big" id="okj" style="background:var(--brand)">✅ Jodo</button><button class="big alt" id="bk">Wapas</button>`;
+    body.innerHTML=`<p>These will show on one page:</p><div class="li" style="display:block"><b>${esc(f.name)}</b><br><small>${sizes[0]}</small></div><div class="li" style="display:block"><b>${esc(g.name)}</b><br><small>${sizes[1]}</small></div><p style="margin:12px 0 4px">Page name (you can change):</p><input class="search" id="nm" value="${esc((g.members.length>f.members.length?g:f).name)}"><button class="big" id="okj" style="background:var(--brand)">✅ Join</button><button class="big alt" id="bk">Back</button>`;
     body.querySelector('#bk').onclick=()=>{s.remove();pickSheet(f)};
     body.querySelector('#okj').onclick=()=>{const nm=body.querySelector('#nm').value;s.remove();joinFams(f,g,nm)}}}
 function sortFams(){
@@ -432,7 +432,7 @@ function list(noCo){
   const out=FAMS.filter(f=>f.sc.n>0&&okc(f)&&f.members.some(m=>visible(m)&&m.photo));
   const np=[];FAMS.forEach(f=>{if(f.sc.n>0&&okc(f)&&!f.members.some(m=>visible(m)&&m.photo))f.members.forEach(m=>{if(visible(m))np.push(m)})});
   np.sort((a,b)=>a.name.localeCompare(b.name));
-  if(np.length)out.push({key:'__np',virtual:true,name:'Bina photo wale',company:'',members:np,sc:{n:np.length}});
+  if(np.length)out.push({key:'__np',virtual:true,name:'Without photo',company:'',members:np,sc:{n:np.length}});
   return out}
 
 /* ---------- photos ---------- */
@@ -471,7 +471,7 @@ async function hydrate(fams){
   await sign(want);document.querySelectorAll('img[data-p]').forEach(im=>{const u=urlOf(im.dataset.p);if(u&&im.getAttribute('src')!==u)im.src=u})}
 
 /* ---------- catalogue page ---------- */
-function stockTxt(m){if(m.qty<=0)return['Khatam','zero'];if(m.qty<5)return['Sirf '+m.qty+' bache','low'];return[CFG.showStock||isAdmin()?m.qty+' bache':'Stock hai','']}
+function stockTxt(m){if(m.qty<=0)return['Out of stock','zero'];if(m.qty<5)return['Only '+m.qty+' left','low'];return[CFG.showStock||isAdmin()?m.qty+' left':'In stock','']}
 function renderChips(){
   const el=$('chips'),cnt={};
   FAMS.forEach(f=>{if(f.sc.n>0&&f.company)cnt[f.company]=(cnt[f.company]||0)+1});
@@ -479,35 +479,35 @@ function renderChips(){
   if(CO&&!cos.includes(CO))cos.unshift(CO);
   const q=QUERY.trim(),sig=q+'§'+cos.join('|');
   if(el.dataset.sig!==sig){el.dataset.sig=sig;
-    el.innerHTML=(q?'<button class="chip q" data-clr="1">🔍 '+esc(q)+' ✕</button>':'')+'<button class="chip" data-co="">Sab</button>'+cos.map(c=>'<button class="chip" data-co="'+esc(c)+'">'+esc(c)+'</button>').join('')}
+    el.innerHTML=(q?'<button class="chip q" data-clr="1">🔍 '+esc(q)+' ✕</button>':'')+'<button class="chip" data-co="">All</button>'+cos.map(c=>'<button class="chip" data-co="'+esc(c)+'">'+esc(c)+'</button>').join('')}
   el.querySelectorAll('.chip[data-co]').forEach(b=>b.classList.toggle('on',b.dataset.co===CO))}
 function render(keep){
   renderChips();
   const L=list();if(IDX>=L.length)IDX=Math.max(0,L.length-1);
   const f=L[IDX];const main=$('main');
   $('progI').style.width=L.length?((IDX+1)/L.length*100)+'%':'0';
-  if(!f){main.innerHTML='<div class="pagehead"><div class="ttl"><h1>Kuch nahi mila</h1></div></div><p style="color:var(--mute)">Upar ✕ ya "Sab" dabao.</p>';updateBar();return}
+  if(!f){main.innerHTML='<div class="pagehead"><div class="ttl"><h1>Nothing found</h1></div></div><p style="color:var(--mute)">Press ✕ or "All" above.</p>';updateBar();return}
   const mem=f.members.filter(visible);
   if(f.virtual){
-    main.innerHTML=`<div class="page${keep?'':' anim'}" style="--dx:${DIR}"><div class="pagehead"><div class="ttl"><div class="co" style="text-transform:none;letter-spacing:0">Ye stock me hain, photo abhi nahi bani</div><h1>Bina photo wale</h1></div><div class="pos">${IDX+1}<span> / ${L.length}</span></div></div><div class="sizes">${mem.map(textRow).join('')}</div></div>`;
+    main.innerHTML=`<div class="page${keep?'':' anim'}" style="--dx:${DIR}"><div class="pagehead"><div class="ttl"><div class="co" style="text-transform:none;letter-spacing:0">In stock, photo not ready yet</div><h1>Without photo</h1></div><div class="pos">${IDX+1}<span> / ${L.length}</span></div></div><div class="sizes">${mem.map(textRow).join('')}</div></div>`;
     DIR=0;hydrate([f]);schedPre();updateBar();if(!keep)main.scrollTop=0;return}
   const ph=mem.filter(m=>m.photo),np=mem.filter(m=>!m.photo);
   main.innerHTML=
    `<div class="page${keep?'':' anim'}" style="--dx:${DIR}"><div class="pagehead"><div class="ttl"><div class="co">${esc(f.company)}</div><h1>${esc(f.name)}</h1></div><div class="pos">${IDX+1}<span> / ${L.length}</span></div></div>
     <div class="grid ${ph.length===1?'one':''}">${ph.map(m=>cardHtml(m,ph.length===1)).join('')}</div>
-    ${np.length?`<div class="sub">Bina photo wale (stock me hain)</div><div class="sizes">${np.map(textRow).join('')}</div>`:''}${sugHtml(f)}</div>`;
+    ${np.length?`<div class="sub">Without photo (in stock)</div><div class="sizes">${np.map(textRow).join('')}</div>`:''}${sugHtml(f)}</div>`;
   DIR=0;
   hydrate([f,L[IDX+1],L[IDX-1]]);schedPre();updateBar();if(!keep)main.scrollTop=0}
 function sugHtml(f){if(!tools())return'';
   const sg=suggestions(f),grouped=f.members.some(m=>m.fam);
-  return `<div class="sug" style="border-style:solid;border-color:var(--line)"><button class="big alt" data-a="manual" style="margin:0;height:46px">🔗 Dusre product se jodo (khud chuno)</button></div>`+(sg.length?`<div class="sug"><b>🔗 Ye bhi same hai?</b>${sg.map(g=>`<div class="sg"><div style="flex:1;min-width:0"><div style="font-weight:700">${esc(g.name)}</div><small>${esc(g.company)} · ${g.members.filter(visible).map(m=>esc(m.size||sizeKey(m)||'')).filter(Boolean).join(', ')}</small></div><button data-a="join" data-k="${esc(g.key)}">✅ Jodo</button><button data-a="nojoin" data-k="${esc(g.key)}">Nahi</button></div>`).join('')}</div>`:'')
-   +(grouped?`<div class="sug"><button class="big alt" data-a="split" style="margin:0;height:44px">✂️ Ye group alag-alag karo</button></div>`:'')}
+  return `<div class="sug" style="border-style:solid;border-color:var(--line)"><button class="big alt" data-a="manual" style="margin:0;height:46px">🔗 Join another product (choose yourself)</button></div>`+(sg.length?`<div class="sug"><b>🔗 Is this also same?</b>${sg.map(g=>`<div class="sg"><div style="flex:1;min-width:0"><div style="font-weight:700">${esc(g.name)}</div><small>${esc(g.company)} · ${g.members.filter(visible).map(m=>esc(m.size||sizeKey(m)||'')).filter(Boolean).join(', ')}</small></div><button data-a="join" data-k="${esc(g.key)}">✅ Join</button><button data-a="nojoin" data-k="${esc(g.key)}">No</button></div>`).join('')}</div>`:'')
+   +(grouped?`<div class="sug"><button class="big alt" data-a="split" style="margin:0;height:44px">✂️ Separate this group</button></div>`:'')}
 function priceHtml(m){
   const t=tools();
-  return (m.mrp!=null?`<span class="mrp">MRP ₹${fmt(m.mrp)}</span>`:(t?'<span class="mrp none">MRP nahi</span>':''))+(m.ptr!=null?`<span class="pt">PTR ₹${fmt(m.ptr)}</span>`:'')+(m.scheme?`<span class="sch">🎁 ${esc(m.scheme)}</span>`:'')+(t&&m.net!=null?`<span class="net">Net ₹${fmt(m.net)}${m.ptr?' · '+Math.round((m.ptr-m.net)/m.ptr*100)+'%':''}</span>`:'')}
+  return (m.mrp!=null?`<span class="mrp">MRP ₹${fmt(m.mrp)}</span>`:(t?'<span class="mrp none">No MRP</span>':''))+(m.ptr!=null?`<span class="pt">PTR ₹${fmt(m.ptr)}</span>`:'')+(m.scheme?`<span class="sch">🎁 ${esc(m.scheme)}</span>`:'')+(t&&m.net!=null?`<span class="net">Net ₹${fmt(m.net)}${m.ptr?' · '+Math.round((m.ptr-m.net)/m.ptr*100)+'%':''}</span>`:'')}
 function stepHtml(m,q){return `<div class="step"><button data-a="minus" aria-label="kam">−</button><input class="q" inputmode="numeric" value="${q}" data-a="set" aria-label="qty"><button class="plus" data-a="plus" aria-label="jyada">+</button></div>
-  <input class="note ${q?'':'hide'}" data-a="note" placeholder="Note (jaise: 2 hi chahiye)" value="${esc(NOTES[m.id]||'')}">`}
-function admHtml(m){return tools()?`<div class="adm"><button data-a="pin" class="${m.pin?'on':''}">⭐ Pehle</button><button data-a="exp" class="${m.exp?'on':''}">⏳ Expiry</button><button data-a="hide" class="${m.hide?'on':''}">🙈 Chhupao</button><button data-a="sch" class="${m.scheme?'on':''}">🎁 Scheme</button><button data-a="mrp" class="${m.mrp!=null?'on':''}">₹ MRP</button></div>${m.dups&&m.dups.length?`<div class="vr">🔗 ${m.dups.length} same naam juda</div>`:''}`:''}
+  <input class="note ${q?'':'hide'}" data-a="note" placeholder="Note (example: need only 2)" value="${esc(NOTES[m.id]||'')}">`}
+function admHtml(m){return tools()?`<div class="adm"><button data-a="pin" class="${m.pin?'on':''}">⭐ Top</button><button data-a="exp" class="${m.exp?'on':''}">⏳ Expiry</button><button data-a="hide" class="${m.hide?'on':''}">🙈 Hide</button><button data-a="sch" class="${m.scheme?'on':''}">🎁 Scheme</button><button data-a="mrp" class="${m.mrp!=null?'on':''}">₹ MRP</button></div>${m.dups&&m.dups.length?`<div class="vr">🔗 ${m.dups.length} same name joined</div>`:''}`:''}
 function cardHtml(m,one){const[st,cls]=stockTxt(m),q=CART[m.id]||0,out=m.qty<=0;
   return `<div class="card ${q?'sel':''} ${out?'out':''}" data-id="${m.id}">
     <div class="ph1" data-zoom="${m.id}">${m.thumb&&m.thumb!==m.photo?`<img class="lo" ${sa(m.thumb)}data-p="${esc(m.thumb)}" alt="" decoding="async">`:''}<img class="hi" ${sa(m.photo)}data-p="${esc(m.photo)}" alt="" decoding="async" onload="this.classList.add('ok')">${m.exp?'<span class="tg exp">⏳ Expiry paas</span>':''}${m.pin?'<span class="tg pin">⭐</span>':''}</div>
@@ -521,17 +521,17 @@ function setQty(id,q){q=Math.max(0,Math.min(9999,q|0));const m=ITEMS.find(x=>x.i
   if(q>(CFG.qtyAsk||500)&&!confirm('Pakka '+q+' pieces?'))return;
   if(q)CART[id]=q;else delete CART[id];saveCart();if(navigator.vibrate){try{navigator.vibrate(8)}catch(e){}}
   document.querySelectorAll(`[data-id="${id}"]`).forEach(row=>{row.classList.toggle('sel',!!q);const i=row.querySelector('input.q');if(i&&document.activeElement!==i)i.value=q;const n=row.querySelector('input.note');if(n)n.classList.toggle('hide',!q)});if(!q&&NOTES[id]){delete NOTES[id];saveNotes()}
-  updateBar();if(m&&m.qty>0&&m.qty<99&&q>m.qty)toast('Dhyan: stock '+m.qty+' hi hai')}
+  updateBar();if(m&&m.qty>0&&m.qty<99&&q>m.qty)toast('Note: only '+m.qty+' in stock')}
 function cartCount(){return Object.keys(CART).length}
 function updateBar(){const n=cartCount(),pcs=Object.values(CART).reduce((a,b)=>a+b,0);
   $('cartBadge').textContent=n;$('cartBadge').classList.toggle('hide',!n);
-  const b=$('cartbar');b.classList.toggle('hide',!n);b.innerHTML=n?`<span>🛒 Order: ${n} item · ${pcs} piece</span><span>Dekho ▶</span>`:'';
-  $('partyName').textContent=PARTY||'Party chuno'}
+  const b=$('cartbar');b.classList.toggle('hide',!n);b.innerHTML=n?`<span>🛒 Order: ${n} item · ${pcs} piece</span><span>View ▶</span>`:'';
+  $('partyName').textContent=PARTY||'Choose party'}
 async function adminSet(id,field,val){const m=ITEMS.find(x=>x.id===id);if(!m)return;
   const col={pin:'pinned',exp:'near_expiry',hide:'hidden'}[field];m[field]=val;
   SETT[id]=Object.assign(SETT[id]||{product_id:id},{[col]:val});
   if(!DEMO){const r=await api('/rest/v1/catalog_settings?on_conflict=product_id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({product_id:id,[col]:val,updated_at:new Date().toISOString()})});
-    if(!r.ok){m[field]=!val;toast('Save nahi hua (Catalogue_setup.sql chalayi?)',3500)}}
+    if(!r.ok){m[field]=!val;toast('Not saved (did you run Catalogue_setup.sql?)',3500)}}
   const keep=FAMS[0]&&list()[IDX];sortFams();const L=list();const k=keep?L.indexOf(keep):-1;if(k>=0)IDX=k;render(true)}
 
 /* ---------- sheets ---------- */
@@ -549,10 +549,10 @@ async function loadRank(party){
   try{const r=PROFILE.role==='party'?await rpc('party_my_rank'):await get('party_rank?party=eq.'+encodeURIComponent(party)+'&select=product_id,score');const o={};r.forEach(x=>{o[x.product_id]=Number(x.score)||0});PR=o;try{lsset(ck,JSON.stringify(o))}catch(e){}
     if(PARTY===party){sortFams();IDX=0;render()}}catch(e){}}
 function pickParty(n){PARTY=n;lsset('sijp_party',PARTY);loadRank(PARTY);IDX=0;CO='';updateBar();render()}
-function partySheet(){if(PROFILE.role==='party')return;const must=!PARTY;const s=openSheet(must?'Pehle party chuno':'Party chuno',`<input class="search" id="pq" placeholder="Party ka naam (2-3 letter likho)" autocomplete="off"><div id="pl"></div>`);
+function partySheet(){if(PROFILE.role==='party')return;const must=!PARTY;const s=openSheet(must?'Choose party first':'Choose party',`<input class="search" id="pq" placeholder="Party name (type 2-3 letters)" autocomplete="off"><div id="pl"></div>`);
   if(must){const x=s.querySelector('.x');x.style.display='none';s.dataset.must='1'}
   const draw=()=>{const q=s.querySelector('#pq').value.trim().toLowerCase();const r=PARTIES.filter(p=>!q||p[0].toLowerCase().includes(q)).slice(0,60);
-    s.querySelector('#pl').innerHTML=r.map(p=>`<button class="li" data-n="${esc(p[0])}"><div class="t"><b>${esc(p[0])}</b></div></button>`).join('')||'<p style="color:var(--mute)">Party nahi mili. Naya party sirf admin jodta hai.</p>'};
+    s.querySelector('#pl').innerHTML=r.map(p=>`<button class="li" data-n="${esc(p[0])}"><div class="t"><b>${esc(p[0])}</b></div></button>`).join('')||'<p style="color:var(--mute)">Party not found. Only admin can add a party.</p>'};
   s.querySelector('#pq').oninput=draw;draw();
   s.querySelector('#pl').onclick=e=>{const b=e.target.closest('.li');if(!b)return;s.remove();pickParty(b.dataset.n)};
   setTimeout(()=>s.querySelector('#pq').focus(),50)}
@@ -561,11 +561,11 @@ function searchRow(m){const[st,cls]=stockTxt(m),q=CART[m.id]||0;
     ${m.thumb?`<div class="th" data-goto="${m.id}">${imgT(m.thumb)}</div>`:''}
     <div class="nm"><div class="sz" style="font-size:15px">${esc(m.name)}</div><div class="vr">${esc(m.company)} · <span class="st ${cls}">${st}</span></div><div class="meta">${priceHtml(m)}</div></div>
     <div class="step"><button data-a="minus">−</button><input class="q" inputmode="numeric" value="${q}" data-a="set"><button class="plus" data-a="plus">+</button></div></div>`}
-function searchSheet(){const s=openSheet('Product khojo',`<input class="search" id="sq" placeholder="Naam, company ya size likho" autocomplete="off"><div id="sl"></div><button class="big" id="sdone" style="margin-top:6px">Ho gaya</button>`,()=>{updateBar();render(true)});
+function searchSheet(){const s=openSheet('Search product',`<input class="search" id="sq" placeholder="Type name, company or size" autocomplete="off"><div id="sl"></div><button class="big" id="sdone" style="margin-top:6px">Done</button>`,()=>{updateBar();render(true)});
   const sl=s.querySelector('#sl');
   const draw=()=>{const q=s.querySelector('#sq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const res=q.length?ITEMS.filter(m=>!m.merged&&visible(m)&&q.every(w=>(m.name+' '+m.company+' '+m.size+' '+(m.variant||'')+' '+(m.lw||'')).toLowerCase().includes(w))).sort((a,b)=>(!!b.photo-!!a.photo)||(b.qty>0)-(a.qty>0)||a.name.localeCompare(b.name)).slice(0,40):[];
-    sl.innerHTML=res.map(searchRow).join('')||(q.length?'<p style="color:var(--mute)">Kuch nahi mila (stock me nahi ya naam alag likha hai)</p>':'<p style="color:var(--mute)">Naam ke 2-3 letter likho, seedha + dabake add karo.</p>');
+    sl.innerHTML=res.map(searchRow).join('')||(q.length?'<p style="color:var(--mute)">Nothing found (not in stock, or name is different)</p>':'<p style="color:var(--mute)">Type 2-3 letters, then press + to add.</p>');
     hydrate([{members:res}])};
   s.querySelector('#sq').oninput=draw;draw();
   sl.onclick=e=>{const g=e.target.closest('[data-goto]');
@@ -578,15 +578,15 @@ function cartLines(){return Object.keys(CART).map(id=>{const m=ITEMS.find(x=>x.i
 function cartSheet(){
   const s=openSheet('Order',''),body=s.querySelector('.body');
   const draw=()=>{const L=cartLines();
-    body.innerHTML=`<button class="li" id="pb"><div class="t"><small>Party</small><b>${esc(PARTY||'Party chuno ▶')}</b></div></button>`+
-      (L.length?L.map(({m,q})=>`<div class="row sel" data-id="${m.id}" style="margin-bottom:8px;flex-wrap:wrap"><div class="nm"><div class="sz" style="font-size:16px">${esc(m.name)}</div><div class="vr">${esc(m.company)}${m.mrp!=null?' · MRP ₹'+fmt(m.mrp):''}${m.ptr!=null?' · PTR ₹'+fmt(m.ptr):''}</div></div><div class="step"><button data-a="minus">−</button><input class="q" inputmode="numeric" value="${q}" data-a="set"><button class="plus" data-a="plus">+</button></div><input class="note" data-a="note" placeholder="Note (jaise: 2 hi chahiye)" value="${esc(NOTES[m.id]||'')}" style="flex-basis:100%"></div>`).join('')+(L.some(({m})=>m.ptr!=null)?`<p style="text-align:right;margin:4px 0;color:var(--mute)">Andaza total (GST se pehle): <b style="color:var(--ink)">₹${fmt(L.reduce((a,{m,q})=>a+(m.ptr||0)*q,0))}</b></p>`:'')
-        +`<button class="big" id="send">Order bhejo ▶</button><button class="big alt" id="clear" style="background:transparent;color:var(--bad)">Pura order hatao</button>`
-        :`<p style="color:var(--mute)">Abhi kuch nahi chuna. Catalogue me + dabao.</p>`)};
+    body.innerHTML=`<button class="li" id="pb"><div class="t"><small>Party</small><b>${esc(PARTY||'Choose party ▶')}</b></div></button>`+
+      (L.length?L.map(({m,q})=>`<div class="row sel" data-id="${m.id}" style="margin-bottom:8px;flex-wrap:wrap"><div class="nm"><div class="sz" style="font-size:16px">${esc(m.name)}</div><div class="vr">${esc(m.company)}${m.mrp!=null?' · MRP ₹'+fmt(m.mrp):''}${m.ptr!=null?' · PTR ₹'+fmt(m.ptr):''}</div></div><div class="step"><button data-a="minus">−</button><input class="q" inputmode="numeric" value="${q}" data-a="set"><button class="plus" data-a="plus">+</button></div><input class="note" data-a="note" placeholder="Note (example: need only 2)" value="${esc(NOTES[m.id]||'')}" style="flex-basis:100%"></div>`).join('')+(L.some(({m})=>m.ptr!=null)?`<p style="text-align:right;margin:4px 0;color:var(--mute)">Approx total (before GST): <b style="color:var(--ink)">₹${fmt(L.reduce((a,{m,q})=>a+(m.ptr||0)*q,0))}</b></p>`:'')
+        +`<button class="big" id="send">Send order ▶</button><button class="big alt" id="clear" style="background:transparent;color:var(--bad)">Clear full order</button>`
+        :`<p style="color:var(--mute)">Nothing added yet. Press + in catalogue.</p>`)};
   draw();
   body.onclick=e=>{
     if(e.target.closest('#pb')){partySheet();return}
     if(e.target.id==='send'){sendOrder(s);return}
-    if(e.target.id==='clear'){if(confirm('Pura order hata dein?')){CART={};NOTES={};saveNotes();saveCart();updateBar();s.remove();render(true)}return}
+    if(e.target.id==='clear'){if(confirm('Clear full order?')){CART={};NOTES={};saveNotes();saveCart();updateBar();s.remove();render(true)}return}
     const a=e.target.dataset.a,row=e.target.closest('.row');if(!a||!row)return;const id=row.dataset.id,c=CART[id]||0;
     if(a==='plus')setQty(id,c+1);else if(a==='minus')setQty(id,c-1);if(a==='plus'||a==='minus'){draw();render(true)}};
   body.onchange=e=>{const row=e.target.closest('.row');if(!row)return;if(e.target.dataset.a==='note'){NOTES[row.dataset.id]=e.target.value.trim();saveNotes();return}if(e.target.dataset.a==='set'){setQty(row.dataset.id,parseInt(e.target.value)||0);draw();render(true)}}}
@@ -612,7 +612,7 @@ async function pinHash(pin,salt){const t=salt+':'+pin;
   let a=2166136261;for(let i=0;i<t.length;i++){a^=t.charCodeAt(i);a=Math.imul(a,16777619)>>>0}return 'f'+a.toString(16)}
 function pinPad(title,onFull,forgot){
   const d=document.createElement('div');d.className='pinlock';let v='';
-  d.innerHTML=`<h2>${title}</h2><div class="dots"><i></i><i></i><i></i><i></i></div><p></p><div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button type="button" data-k="${k}">${k}</button>`).join('')}</div>${forgot?'<button type="button" class="fg" style="text-decoration:underline">PIN bhool gaye?</button>':''}`;
+  d.innerHTML=`<h2>${title}</h2><div class="dots"><i></i><i></i><i></i><i></i></div><p></p><div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button type="button" data-k="${k}">${k}</button>`).join('')}</div>${forgot?'<button type="button" class="fg" style="text-decoration:underline">Forgot PIN?</button>':''}`;
   const dots=()=>d.querySelectorAll('.dots i').forEach((x,i)=>x.classList.toggle('on',i<v.length));
   d.ctl={el:d,msg:m=>d.querySelector('p').textContent=m,title:t=>d.querySelector('h2').textContent=t,clear:()=>{v='';dots()}};
   let busy=false;
@@ -620,17 +620,17 @@ function pinPad(title,onFull,forgot){
     if(k==='⌫')v=v.slice(0,-1);else if(v.length<4)v+=k;dots();
     if(v.length===4){busy=true;await onFull(v,d.ctl);busy=false}};
   document.body.appendChild(d);return d.ctl}
-function createPin(){return new Promise(ok=>{let first='';pinPad('Apna 4 number ka PIN banao',async(v,c)=>{
-  if(!first){if(/^(\d)\1{3}$|^1234$/.test(v)){c.clear();c.msg('Itna aasaan PIN mat rakho');return}first=v;c.clear();c.title('Wahi PIN dobara dalo');c.msg('');return}
-  if(v!==first){first='';c.clear();c.title('Apna 4 number ka PIN banao');c.msg('Dono PIN alag the, dobara banao');return}
-  const salt=Math.random().toString(36).slice(2);lsset('sijp_pin',JSON.stringify({uid:uid(),salt,h:await pinHash(v,salt),bad:0}));c.el.remove();toast('PIN set ho gaya. Ab bas PIN lagega.');ok()})})}
+function createPin(){return new Promise(ok=>{let first='';pinPad('Make your 4 digit PIN',async(v,c)=>{
+  if(!first){if(/^(\d)\1{3}$|^1234$/.test(v)){c.clear();c.msg('This PIN is too easy');return}first=v;c.clear();c.title('Enter the same PIN again');c.msg('');return}
+  if(v!==first){first='';c.clear();c.title('Make your 4 digit PIN');c.msg('PINs did not match. Try again');return}
+  const salt=Math.random().toString(36).slice(2);lsset('sijp_pin',JSON.stringify({uid:uid(),salt,h:await pinHash(v,salt),bad:0}));c.el.remove();toast('PIN is set. Now only PIN is needed.');ok()})})}
 let LOCKED=false;
-function unlock(){if(LOCKED)return Promise.resolve();LOCKED=true;return new Promise(ok=>{pinPad('PIN dalo',async(v,c)=>{
+function unlock(){if(LOCKED)return Promise.resolve();LOCKED=true;return new Promise(ok=>{pinPad('Enter PIN',async(v,c)=>{
   const p=pinData();if(!p){logout();return}
   if(await pinHash(v,p.salt)===p.h){p.bad=0;lsset('sijp_pin',JSON.stringify(p));LOCKED=false;c.el.remove();ok();return}
   p.bad=(p.bad||0)+1;lsset('sijp_pin',JSON.stringify(p));
-  if(p.bad>=5){alert('5 baar galat PIN. Ab password se dobara login karo.');logout();return}
-  c.clear();c.msg('Galat PIN. '+(5-p.bad)+' mauke bache')},true)})}
+  if(p.bad>=5){alert('Wrong PIN 5 times. Log in again with password.');logout();return}
+  c.clear();c.msg('Wrong PIN. '+(5-p.bad)+' tries left')},true)})}
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
   if(hiddenAt&&Date.now()-hiddenAt>15*60000&&pinData())unlock()});
@@ -638,22 +638,22 @@ function logout(){Object.keys(localStorage).filter(k=>k.startsWith('sijp_')).for
 
 /* ---------- sign up ---------- */
 let SIGNUP=false;
-function setMode(v){SIGNUP=v;$('sufields').classList.toggle('hide',!v);$('lgo').textContent=v?'Account banao':'Login';$('swap').textContent=v?'Account pehle se hai? Login karo':'Naye ho? Account banao';
-  $('ltitle').textContent=v?'Ek baar bharo. SIJ approve karega, phir order shuru.':'Apni dukaan ka login. Sirf pehli baar.';$('lerr').textContent=''}
+function setMode(v){SIGNUP=v;$('sufields').classList.toggle('hide',!v);$('lgo').textContent=v?'Create account':'Login';$('swap').textContent=v?'Have an account? Log in':'New here? Create account';
+  $('ltitle').textContent=v?'Fill once. SIJ will approve, then you can order.':'Log in to your shop. Only the first time.';$('lerr').textContent=''}
 async function signup(){
   const shop=$('shop').value.trim(),area=$('area').value.trim(),mob=$('em').value.replace(/\D/g,'').slice(-10),pw=$('pw').value;
-  if(shop.length<3)throw new Error('Dukaan ka naam likho');
-  if(mob.length!==10)throw new Error('10 digit mobile number likho');
-  if(pw.length<6)throw new Error('Password kam se kam 6 akshar ka rakho');
+  if(shop.length<3)throw new Error('Enter your shop name');
+  if(mob.length!==10)throw new Error('Enter 10 digit mobile number');
+  if(pw.length<6)throw new Error('Password must be at least 6 letters');
   const r=await raw('/auth/v1/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:mob+'@sij.local',password:pw,data:{name:shop,area}})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok){const m=String(j.msg||j.message||j.error_description||j.error_code||'');
-    if(/already|exists/i.test(m))throw new Error('Is number ka account pehle se hai. Login karo.');
-    throw new Error('Account nahi bana: '+(m||'HTTP '+r.status))}
-  if(!j.access_token)throw new Error('Account bana par login nahi hua. SIJ ko bolo.');
+    if(/already|exists/i.test(m))throw new Error('This number already has an account. Please log in.');
+    throw new Error('Account not created: '+(m||'HTTP '+r.status))}
+  if(!j.access_token)throw new Error('Account created but login failed. Tell SIJ.');
   setSession(j)}
 function pendingScreen(){
-  $('main').innerHTML='<div style="padding:24px;text-align:center"><h2>Request SIJ ko pahunch gayi ✅</h2><p style="color:var(--mute)">SIJ approve karega, uske baad yahi PIN dalke order kar sakoge.</p><button class="big" style="background:var(--brand)" onclick="start()">Check karo, approve hua?</button><button class="big alt" onclick="if(confirm(\'Logout karein?\'))logout()">Logout</button></div>';
+  $('main').innerHTML='<div style="padding:24px;text-align:center"><h2>Request sent to SIJ ✅</h2><p style="color:var(--mute)">SIJ approve karega, uske baad yahi PIN dalke order kar sakoge.</p><button class="big" style="background:var(--brand)" onclick="start()">Check: am I approved?</button><button class="big alt" onclick="if(confirm(\'Log out?\'))logout()">Logout</button></div>';
   bare(true)}
 const bare=v=>['.quick','#chips','.nav','.prog','header','#sbar','#tabbar'].forEach(q=>{const e=document.querySelector('#app '+q);if(e)e.classList.toggle('hide',v)});
 
@@ -661,33 +661,33 @@ const bare=v=>['.quick','#chips','.nav','.prog','header','#sbar','#tabbar'].forE
 const SMEN=['Neeraj Sharma','Hassan Shaikh'];
 async function adminApprove(){
   bare(true);$('cartbar').classList.add('hide');
-  const main=$('main');main.innerHTML='<p style="padding:20px">Aa raha hai…</p>';
+  const main=$('main');main.innerHTML='<p style="padding:20px">Loading…</p>';
   let reqs=[],names=[];
-  try{reqs=await rpc('party_requests')}catch(e){main.innerHTML='<p style="padding:20px;color:var(--bad)">Requests nahi aayi. Party_Signup.sql chalayi?</p><button class="big alt" onclick="adminApprove()">Dobara</button>';return}
+  try{reqs=await rpc('party_requests')}catch(e){main.innerHTML='<p style="padding:20px;color:var(--bad)">Requests did not load. Did you run Party_Signup.sql?</p><button class="big alt" onclick="adminApprove()">Retry</button>';return}
   try{names=[...new Set((await getAll('party_rank?select=party')).map(x=>x.party))].sort()}catch(e){}
   let ph={};try{ph=JSON.parse(lsget('sijp_smph')||'{}')}catch(e){}
-  main.innerHTML=`<h2 style="margin:6px 4px">Nayi requests (${reqs.length})</h2><p style="color:var(--mute);margin:0 4px 10px">Approve se pehle pakka karo ki ye number usi dukaan ka hai.</p>
+  main.innerHTML=`<h2 style="margin:6px 4px">New requests (${reqs.length})</h2><p style="color:var(--mute);margin:0 4px 10px">Before approving, check this number belongs to that shop.</p>
     <datalist id="pnames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+
     reqs.map(r=>`<div class="li" style="display:block" data-id="${esc(r.id)}"><b>${esc(r.shop)}</b><br><small style="color:var(--mute)">${esc(r.mobile)} · ${esc(r.area||'')}</small>
-      <input class="search pp" list="pnames" placeholder="Localwell wala party naam chuno" autocomplete="off" style="margin-top:8px">
+      <input class="search pp" list="pnames" placeholder="Choose party name from Localwell" autocomplete="off" style="margin-top:8px">
       <select class="search sm">${SMEN.map(n=>`<option>${n}</option>`).join('')}</select>
-      <input class="search wanum" inputmode="tel" placeholder="Salesman ka WhatsApp number" value="${esc(ph[SMEN[0]]||'')}">
-      <button class="big ok" style="margin-top:0">✅ Approve</button><button class="big alt no">Mana karo</button></div>`).join('')+
-    '<button class="big alt" onclick="adminApprove()">🔄 Dobara dekho</button>';
+      <input class="search wanum" inputmode="tel" placeholder="Salesman WhatsApp number" value="${esc(ph[SMEN[0]]||'')}">
+      <button class="big ok" style="margin-top:0">✅ Approve</button><button class="big alt no">Reject</button></div>`).join('')+
+    '<button class="big alt" onclick="adminApprove()">🔄 Refresh</button>';
   main.querySelectorAll('[data-id]').forEach(c=>{
     const q=x=>c.querySelector(x),id=c.dataset.id;
     q('.sm').onchange=()=>{q('.wanum').value=ph[q('.sm').value]||''};
     q('.ok').onclick=async()=>{const party=q('.pp').value.trim(),sm=q('.sm').value,num=q('.wanum').value.replace(/\D/g,'').slice(-10);
-      if(!party){toast('Party naam chuno');return}if(num.length!==10){toast('Salesman ka 10 digit number likho');return}
-      if(names.length&&!names.includes(party)&&!confirm('"'+party+'" history list me nahi hai. Spelling Localwell jaisi hai?'))return;
-      try{const res=await rpcA('approve_party',{p_id:id,p_party:party,p_sm_name:sm,p_sm_phone:num});if(res!=='ok'){toast('Approve nahi hua');return}}catch(e){toast('Approve nahi hua');return}
-      ph[sm]=num;lsset('sijp_smph',JSON.stringify(ph));toast(party+' approve ho gayi');adminApprove()};
-    q('.no').onclick=async()=>{if(!confirm('Is request ko mana karein?'))return;try{await rpcA('reject_party',{p_id:id})}catch(e){toast('Nahi hua');return}adminApprove()}})}
+      if(!party){toast('Choose party name');return}if(num.length!==10){toast('Enter salesman 10 digit number');return}
+      if(names.length&&!names.includes(party)&&!confirm('"'+party+'" is not in history list. Is spelling same as Localwell?'))return;
+      try{const res=await rpcA('approve_party',{p_id:id,p_party:party,p_sm_name:sm,p_sm_phone:num});if(res!=='ok'){toast('Approval failed');return}}catch(e){toast('Approval failed');return}
+      ph[sm]=num;lsset('sijp_smph',JSON.stringify(ph));toast(party+' approved');adminApprove()};
+    q('.no').onclick=async()=>{if(!confirm('Reject this request?'))return;try{await rpcA('reject_party',{p_id:id})}catch(e){toast('Failed');return}adminApprove()}})}
 
 /* ---------- aksar lete ho / pichla order ---------- */
 function freqSheet(){
   const top=ITEMS.filter(m=>!m.merged&&visible(m)&&PR[m.id]>0).sort((a,b)=>PR[b.id]-PR[a.id]).slice(0,40);
-  const s=openSheet('Aap aksar lete ho',(top.length?'<div id="sl">'+top.map(searchRow).join('')+'</div>':'<p style="color:var(--mute)">Abhi aapki history nahi judi. 🔍 se product khojo.</p>')+'<button class="big" id="sdone">Ho gaya</button>',()=>{updateBar();render(true)});
+  const s=openSheet('You buy often',(top.length?'<div id="sl">'+top.map(searchRow).join('')+'</div>':'<p style="color:var(--mute)">No history yet. Use 🔍 to find products.</p>')+'<button class="big" id="sdone">Done</button>',()=>{updateBar();render(true)});
   const sl=s.querySelector('#sl');hydrate([{members:top}]);
   if(sl){sl.onclick=e=>{const a=e.target.dataset.a,row=e.target.closest('.row');if(!row||(a!=='plus'&&a!=='minus'))return;const id=row.dataset.id,c=CART[id]||0;setQty(id,a==='plus'?c+1:c-1)};
     sl.onchange=e=>{const row=e.target.closest('.row');if(row&&e.target.dataset.a==='set')setQty(row.dataset.id,parseInt(e.target.value)||0)}}
@@ -695,11 +695,11 @@ function freqSheet(){
 const orderLog=()=>{try{return JSON.parse(lsget('sijp_orders')||'[]')}catch(e){return[]}};
 function pastSheet(){
   const log=orderLog().filter(o=>o.lines);
-  const nm=id=>{const m=ITEMS.find(x=>x.id===id);return m?m.name:'(ab nahi)'};
-  const s=openSheet('Pichle order',log.length?log.slice(0,10).map((o,i)=>`<div class="li" style="display:block"><b>${esc(o.t)}</b> · ${o.n} item<br><small style="color:var(--mute)">${o.lines.map(([id,q])=>esc(nm(id))+' x '+q).join(', ')}</small><button class="big alt" data-i="${i}">Yahi dobara mangao</button></div>`).join(''):'<p style="color:var(--mute)">Is phone se abhi koi order nahi bheja.</p>');
+  const nm=id=>{const m=ITEMS.find(x=>x.id===id);return m?m.name:'(not now)'};
+  const s=openSheet('Past orders',log.length?log.slice(0,10).map((o,i)=>`<div class="li" style="display:block"><b>${esc(o.t)}</b> · ${o.n} item<br><small style="color:var(--mute)">${o.lines.map(([id,q])=>esc(nm(id))+' x '+q).join(', ')}</small><button class="big alt" data-i="${i}">Order this again</button></div>`).join(''):'<p style="color:var(--mute)">No order sent from this phone yet.</p>');
   s.querySelector('.body').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;let ok=0,miss=0;
     log[+i].lines.forEach(([id,q])=>{const m=ITEMS.find(x=>x.id===id);if(m&&!m.merged&&visible(m)&&m.qty>0){CART[id]=q;ok++}else miss++});
-    saveCart();s.remove();updateBar();render(true);if(ok)cartSheet();toast(ok+' item jud gaye'+(miss?', '+miss+' abhi stock me nahi':''),3500)}}
+    saveCart();s.remove();updateBar();render(true);if(ok)cartSheet();toast(ok+' items added'+(miss?', '+miss+' not in stock now':''),3500)}}
 
 /* ---------- order bhejna ---------- */
 function sendOrder(sheet){
@@ -707,41 +707,41 @@ function sendOrder(sheet){
   let num=String(PROFILE.smPhone||'').replace(/\D/g,'');if(num.length===10)num='91'+num;
   const sm=PROFILE.smName||'Salesman';
   const id=orderId(),d=new Date(),when=d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-  const txt='*Order* '+id+'\nParty: '+PARTY+'\n(party ne khud order kiya)\nSalesman: '+sm+'\n'+when+'\n\n'+L.map(({m,q},i)=>(i+1)+'. '+m.lw+' x '+q+(NOTES[m.id]?' ('+NOTES[m.id]+')':'')).join('\n')+'\n\nSIJ group me bhi share karein.';
+  const txt='*Order* '+id+'\nParty: '+PARTY+'\n(party ne khud order kiya)\nSalesman: '+sm+'\n'+when+'\n\n'+L.map(({m,q},i)=>(i+1)+'. '+m.lw+' x '+q+(NOTES[m.id]?' ('+NOTES[m.id]+')':'')).join('\n')+'\n\nPlease share in SIJ group also.';
   const pdf=buildPdf(id,when,L),pf=pdf?new File([pdf],id+'.pdf',{type:'application/pdf'}):null;
   const csv=new File([buildCsv(id,when,L)],id+'.csv',{type:'text/csv'});
   const canPdf=!!(pf&&navigator.canShare&&navigator.canShare({files:[pf]}));
   const body=sheet.querySelector('.body');
   body.onchange=null;
-  body.innerHTML=`<h2 style="margin-top:0">2 kadam me bhejo</h2><p style="color:var(--mute)">${esc(PARTY)} · ${L.length} item · ${esc(id)}</p>
-    <button class="big" id="s1" ${num?'':'disabled'}>1. ${esc(sm)} ko message bhejo</button>${num?'':'<p class="err">Salesman ka number set nahi hai. SIJ ko bolo.</p>'}
-    <button class="big" id="s2" ${pdf?'':'disabled'}>2. PDF bhejo</button>
-    <p style="color:var(--mute)">${canPdf?'PDF dabane par WhatsApp chuno, phir <b>'+esc(sm)+'</b> chuno (message bhejne ke baad wo list me upar dikhega).':pdf?'PDF phone me download hogi. WhatsApp me '+esc(sm)+' ki chat kholo aur 📎 se PDF lagao.':'PDF abhi nahi ban payi. Message bhej do, wo kaafi hai.'}</p>
-    <button class="big alt" id="newo" disabled>Ho gaya, naya order</button><button class="big alt" id="back">Wapas (order rakho)</button><button class="big alt" id="csvb" style="background:transparent">CSV file (salesman maange tab)</button>`;
+  body.innerHTML=`<h2 style="margin-top:0">Send in 2 steps</h2><p style="color:var(--mute)">${esc(PARTY)} · ${L.length} item · ${esc(id)}</p>
+    <button class="big" id="s1" ${num?'':'disabled'}>1. ${esc(sm)} : send message</button>${num?'':'<p class="err">Salesman number is not set. Tell SIJ.</p>'}
+    <button class="big" id="s2" ${pdf?'':'disabled'}>2. Send PDF</button>
+    <p style="color:var(--mute)">${canPdf?'After pressing PDF choose WhatsApp, then choose <b>'+esc(sm)+'</b> (after the message, it shows at the top of the list).':pdf?'PDF will download. Open WhatsApp chat of '+esc(sm)+' and attach it with 📎.':'PDF could not be made. Send the message, that is enough.'}</p>
+    <button class="big alt" id="newo" disabled>Done, new order</button><button class="big alt" id="back">Back (keep order)</button><button class="big alt" id="csvb" style="background:transparent">CSV file (only if salesman asks)</button>`;
   let logged=false;
   const mark=b=>{b.classList.add('done');if(!b.textContent.startsWith('✓'))b.textContent='✓ '+b.textContent;body.querySelector('#newo').disabled=false;
     if(logged)return;logged=true;const log=orderLog();log.unshift({id,n:L.length,t:when,lines:L.map(({m,q})=>[m.id,q])});lsset('sijp_orders',JSON.stringify(log.slice(0,30)))};
   const share=async f=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Order '+PARTY});return true}}catch(e){if(e&&e.name==='AbortError')return false}
-    download(f,f.name);toast('File download ho gayi. WhatsApp me 📎 se lagao.',5000);return true};
+    download(f,f.name);toast('File downloaded. Attach it in WhatsApp with 📎.',5000);return true};
   body.querySelector('#s1').onclick=e=>{const b=e.currentTarget;window.open('https://wa.me/'+num+'?text='+encodeURIComponent(txt),'_blank');mark(b)};
   body.querySelector('#s2').onclick=async e=>{const b=e.currentTarget;if(await share(pf))mark(b)};
   body.querySelector('#csvb').onclick=()=>share(csv);
   body.querySelector('#back').onclick=()=>sheet.remove();
-  body.querySelector('#newo').onclick=()=>{CART={};NOTES={};saveNotes();saveCart();sheet.remove();updateBar();render();toast('Order ho gaya ✅')}}
+  body.querySelector('#newo').onclick=()=>{CART={};NOTES={};saveNotes();saveCart();sheet.remove();updateBar();render();toast('Order done ✅')}}
 function zoomSheet(id){const m=ITEMS.find(x=>x.id===id);if(!m||!m.photo)return;const s=openSheet(esc(m.size||m.name),`<div class="hero" style="max-height:70vh">${imgT(m.photo)}</div><p style="text-align:center"><b>${esc(m.name)}</b></p>`);hydrate([{members:[m]}])}
 async function upsert(table,rows,conf){if(DEMO)return true;
   for(let i=0;i<rows.length;i+=200){const r=await api('/rest/v1/'+table+'?on_conflict='+(conf||'product_id'),{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows.slice(i,i+200))});if(!r.ok)return false}return true}
 async function setMrp(m){
-  const v=prompt('MRP likho (₹)\n'+(m.lw||m.name)+'\n\nKhali chhodo ya 0 likho to MRP hat jaayega.',m.mrp!=null?m.mrp:'');if(v===null)return;
+  const v=prompt('Enter MRP (₹)\n'+(m.lw||m.name)+'\n\nLeave empty or 0 to remove MRP.',m.mrp!=null?m.mrp:'');if(v===null)return;
   const t=String(v).replace(/[^0-9.]/g,''),n=t===''?0:parseFloat(t);
-  if(!isFinite(n)||n<0||n>100000){toast('MRP sahi nahi lag raha');return}
+  if(!isFinite(n)||n<0||n>100000){toast('MRP does not look right');return}
   const old=m.mrp;m.mrp=n>0?Math.round(n*100)/100:null;
   try{if(!DEMO)await rpcA('set_mrp',{p_ledger:m.lw||m.name,p_mrp:n>0?n:0})}
-  catch(e){m.mrp=old;toast('MRP save nahi hua (Step3 SQL chalayi? Admin login hai?)',4500);render(true);return}
-  render(true);toast(n>0?'MRP save ho gaya':'MRP hata diya')}
-async function setScheme(m){const v=prompt('Company scheme likho (jaise 10+1). Khali chhodo to hat jaayegi.',m.scheme||'');if(v===null)return;
+  catch(e){m.mrp=old;toast('MRP not saved (did you run Step3 SQL? Admin login?)',4500);render(true);return}
+  render(true);toast(n>0?'MRP saved':'MRP hata diya')}
+async function setScheme(m){const v=prompt('Enter company scheme (like 10+1). Leave empty to remove.',m.scheme||'');if(v===null)return;
   const old=m.scheme;m.scheme=v.trim();
-  if(!await upsert('catalog_prices',[{product_id:m.id,scheme:m.scheme||null,updated_at:new Date().toISOString()}])){m.scheme=old;toast('Save nahi hua (Catalogue_prices.sql chalayi?)',3500)}render(true)}
+  if(!await upsert('catalog_prices',[{product_id:m.id,scheme:m.scheme||null,updated_at:new Date().toISOString()}])){m.scheme=old;toast('Not saved (did you run Catalogue_prices.sql?)',3500)}render(true)}
 function parseCsv(t){const rows=[];let r=[],c='',q=false;t=t.replace(/^\uFEFF/,'');
   for(let i=0;i<t.length;i++){const ch=t[i];
     if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
@@ -750,7 +750,7 @@ function parseCsv(t){const rows=[];let r=[],c='',q=false;t=t.replace(/^\uFEFF/,'
 const nk=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
 async function rateUpload(file,out){
   const rows=parseCsv(await file.text()),hi=rows.findIndex(r=>r[0]==='Product'||r.includes('Product Name'));
-  if(hi<0){out.innerHTML='<p style="color:var(--bad)">Ye Localwell ki Current Stock ya Purchase CSV nahi lagti.</p>';return}
+  if(hi<0){out.innerHTML='<p style="color:var(--bad)">This is not a Localwell Current Stock or Purchase CSV.</p>';return}
   const h=rows[hi],ix=n=>h.indexOf(n),data=rows.slice(hi+1).filter(r=>r.length>5&&r[0]);
   const byLw={};ITEMS.forEach(m=>{[m].concat(m.dups||[]).forEach(x=>{if(x.lw)(byLw[nk(x.lw)]=byLw[nk(x.lw)]||[]).push(m);(byLw[nk(x.name)]=byLw[nk(x.name)]||[]).push(m)})});
   let pr=[],co=[],ok=0,miss=[];
@@ -758,12 +758,12 @@ async function rateUpload(file,out){
     const P={};data.forEach(r=>{const k=nk(r[ix('Product')]),pk=parseFloat(r[ix('No of Packs')])||0,e=P[k];if(!e||pk>e.pk)P[k]={pk,ptr:parseFloat(r[ix('Price-to_Retailer (Rs)')]),net:parseFloat(r[ix('Net Rate (Rs)')])}});
     Object.keys(P).forEach(k=>{const ms=byLw[k];if(!ms){miss.push(k);return}const e=P[k];[...new Set(ms)].forEach(m=>{if(isFinite(e.ptr)){m.ptr=e.ptr;pr.push({product_id:m.id,ptr:e.ptr,updated_at:new Date().toISOString()})}if(isFinite(e.net)){m.net=e.net;co.push({product_id:m.id,net:e.net,updated_at:new Date().toISOString()})}});ok++});
     const a=await upsert('catalog_prices',pr),c=await upsert('catalog_cost',co);
-    out.innerHTML=`<p>${a&&c?'✅':'⚠️'} PTR/Net: <b>${ok}</b> product mile, <b>${miss.length}</b> nahi mile.${a&&c?'':' Save nahi hua (Catalogue_prices.sql chalayi?).'}</p>${miss.length?`<small>Nahi mile: ${esc(miss.slice(0,12).join(', '))}${miss.length>12?'…':''}</small>`:''}`}
+    out.innerHTML=`<p>${a&&c?'✅':'⚠️'} PTR/Net: <b>${ok}</b> products found, <b>${miss.length}</b> not found.${a&&c?'':' Not saved (did you run Catalogue_prices.sql?).'}</p>${miss.length?`<small>Not found: ${esc(miss.slice(0,12).join(', '))}${miss.length>12?'…':''}</small>`:''}`}
   else{
     const last={};data.forEach(r=>{const k=nk(r[ix('Product Name')]),d=new Date(r[ix('Invoice Date')]).getTime()||0,fr=parseFloat(r[ix('Free Qty')])||0,q=parseFloat(r[ix('Qty')])||0;if(!last[k]||d>=last[k].d)last[k]={d,fr,q}});
     Object.keys(last).forEach(k=>{const ms=byLw[k],e=last[k];if(!ms){miss.push(k);return}if(e.fr>0&&e.q>0){[...new Set(ms)].forEach(m=>{m.scheme=Math.round(e.q)+'+'+Math.round(e.fr);pr.push({product_id:m.id,scheme:m.scheme,updated_at:new Date().toISOString()})});ok++}});
     const a=await upsert('catalog_prices',pr);
-    out.innerHTML=`<p>${a?'✅':'⚠️'} Scheme: <b>${ok}</b> product pe scheme mili (aakhri purchase me free maal).</p>`}
+    out.innerHTML=`<p>${a?'✅':'⚠️'} Scheme: <b>${ok}</b> products got a scheme (free goods in last purchase).</p>`}
   const cur=list()[IDX];sortFams();render(true)}
 
 function tokN(s){return toks(String(s).replace(/\b(\d+)\s*(gm|gms|g)\b/gi,'$1g').replace(/\b(\d+)\s*(ml|l|ltr)\b/gi,'$1$2'))}
@@ -776,7 +776,7 @@ function matchItem(name,byLw){
 async function historyUpload(file,out){
   const rows=parseCsv(await file.text());let hi=rows.findIndex(r=>r.includes('Product Name')&&r.includes('Customer'));let mode='lw';
   if(hi<0){hi=rows.findIndex(r=>r[0]==='Customer'&&r.includes('Bills'));mode='sum'}
-  if(hi<0){out.innerHTML='<p style="color:var(--bad)">Ye Party_History.csv ya Localwell ki Sale Product-Level CSV nahi lagti.</p>';return}
+  if(hi<0){out.innerHTML='<p style="color:var(--bad)">This is not Party_History.csv or Localwell Sale Product-Level CSV.</p>';return}
   const h=rows[hi],ix=n=>h.indexOf(n),now=Date.now(),A={};
   rows.slice(hi+1).filter(r=>r.length>4&&r[0]).forEach(r=>{let party,prod,bills,qty,rec,last;
     if(mode==='lw'){party=r[ix('Customer')];prod=r[ix('Product Name')];bills=1;qty=parseFloat(r[ix('Sold Qty')])||0;const d=new Date(r[ix('Invoice Date')]).getTime()||0;last=d;rec=d&&now-d<90*864e5?1:0}
@@ -788,28 +788,28 @@ async function historyUpload(file,out){
     const k=e.party+'\u0001'+m.id,sc=e.bills*2+e.rec*3+Math.log2(1+e.qty),o=B[k]||(B[k]={party:e.party,product_id:m.id,score:0,bills:0,qty:0,last_date:null});
     o.score+=sc;o.bills+=e.bills;o.qty+=e.qty;if(e.last){const d=new Date(e.last).toISOString().slice(0,10);if(!o.last_date||d>o.last_date)o.last_date=d}});
   const L=Object.values(B).map(o=>({...o,score:Math.round(o.score*100)/100,qty:Math.round(o.qty),updated_at:new Date().toISOString()}));hit=Object.keys(cache).filter(k=>cache[k]).length;
-  out.innerHTML='<p>Save ho raha hai… '+L.length+' party-product jodi</p>';
+  out.innerHTML='<p>Saving… '+L.length+' party-product jodi</p>';
   const ok=await upsert('party_rank',L,'party,product_id');
   Object.keys(localStorage).filter(k=>k.startsWith('sijp_pr_')).forEach(k=>lsset(k,''));
-  out.innerHTML=`<p>${ok?'✅':'⚠️'} <b>${L.length}</b> party-product jodi. Product mile: <b>${hit}</b>, nahi mile: <b>${miss.size}</b>.${ok?'':' Save nahi hua (Party_rank.sql chalayi?).'}</p>${miss.size?`<small>Nahi mile (pehle 10): ${esc([...miss].slice(0,10).join(', '))}</small>`:''}`;
+  out.innerHTML=`<p>${ok?'✅':'⚠️'} <b>${L.length}</b> party-product pairs. Products found: <b>${hit}</b>, not found: <b>${miss.size}</b>.${ok?'':' Not saved (did you run Party_rank.sql?).'}</p>${miss.size?`<small>Not found (first 10): ${esc([...miss].slice(0,10).join(', '))}</small>`:''}`;
   if(PARTY)loadRank(PARTY)}
 function adminSheet(){
-  const s=openSheet('Admin: catalogue ka rule',''),b=s.querySelector('.body');
-  const names={photo:'📷 Photo wale pehle',push:'⭐ Pehle bechna wale',expiry:'⏳ Expiry paas wale',stock:'📦 Zyada stock wale',az:'🔤 A se Z',company:'🏭 Company-wise'};
+  const s=openSheet('Admin: catalogue rules',''),b=s.querySelector('.body');
+  const names={photo:'📷 With photo first',push:'⭐ Sell first',expiry:'⏳ Near expiry',stock:'📦 More stock',az:'🔤 A to Z',company:'🏭 Company-wise'};
   const draw=()=>{const nophoto=ITEMS.filter(m=>!m.photo&&m.qty>0).length,withp=ITEMS.filter(m=>m.photo).length;
-    b.innerHTML=`<p style="color:var(--mute)">Photo wale: <b>${withp}</b> · Stock me par photo nahi: <b>${nophoto}</b></p>
-    <div class="opt"><label>Stock khatam wale chhupao</label><input type="checkbox" id="hz" ${CFG.hideZero?'checked':''}></div>
-    <div class="opt"><label>Isse kam stock ho to chhupao (0 = band)</label><input type="number" id="ms" min="0" value="${CFG.minStock||0}"></div>
-    <div class="opt"><label>Salesman ko stock ka number dikhao</label><input type="checkbox" id="ss" ${CFG.showStock?'checked':''}></div>
-    <h3 style="margin:16px 0 0">Kya pehle dikhe (upar wala pehle)</h3>
+    b.innerHTML=`<p style="color:var(--mute)">With photo: <b>${withp}</b> · In stock but no photo: <b>${nophoto}</b></p>
+    <div class="opt"><label>Hide out of stock</label><input type="checkbox" id="hz" ${CFG.hideZero?'checked':''}></div>
+    <div class="opt"><label>Hide if stock is less than (0 = off)</label><input type="number" id="ms" min="0" value="${CFG.minStock||0}"></div>
+    <div class="opt"><label>Show stock number to salesman</label><input type="checkbox" id="ss" ${CFG.showStock?'checked':''}></div>
+    <h3 style="margin:16px 0 0">What shows first (top one first)</h3>
     <ul class="rules" style="list-style:none;padding:0;margin:0">${CFG.order.map((r,i)=>`<li><span style="flex:1">${i+1}. ${names[r]||r}</span><button data-up="${i}">▲</button><button data-dn="${i}">▼</button><button data-rm="${i}">✕</button></li>`).join('')}</ul>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(names).filter(k=>!CFG.order.includes(k)).map(k=>`<button class="big alt" style="width:auto;height:40px;padding:0 12px;margin:0" data-add="${k}">+ ${names[k]}</button>`).join('')}</div>
-    <h3 style="margin:16px 0 4px">💰 Rate aur Scheme update</h3>
-    <p style="color:var(--mute);font-size:13px;margin:0 0 6px">Localwell ki <b>Current Stock Products with Value</b> CSV chuno: PTR aur Net aa jaayega. <b>Purchase</b> CSV chuno: company scheme (10+1) aa jaayegi. Net sirf aapko dikhta hai.</p>
-    <input type="file" id="ratef" accept=".csv,text/csv"><div id="rateout"></div><h3 style="margin:16px 0 4px">Party ki history (kaun kya leti hai)</h3><div style="color:var(--mute);font-size:13px;margin-bottom:6px">Party_History.csv ya Localwell Sale Product-Level CSV chuno.</div><input type="file" id="histf" accept=".csv,text/csv"><div id="histout"></div>
-    <p style="color:var(--mute);font-size:13px">PTR wale product: <b>${ITEMS.filter(m=>m.ptr!=null).length}</b> / ${ITEMS.length}</p>
-    <button class="big" id="sv" style="background:var(--brand)">Save karo</button>
-    <p style="color:var(--mute);font-size:13px">Har product pe ⭐ 🙈 ⏳ button catalogue page pe hi hai. Ek product ko dusre size-group me daalna ho to SQL me catalog_settings.family likho.</p>`};
+    <h3 style="margin:16px 0 4px">💰 Update rate and scheme</h3>
+    <p style="color:var(--mute);font-size:13px;margin:0 0 6px">Localwell <b>Current Stock Products with Value</b> CSV: choose it to get PTR and Net. <b>Purchase</b> CSV: choose it to get company scheme (10+1). Only you see Net.</p>
+    <input type="file" id="ratef" accept=".csv,text/csv"><div id="rateout"></div><h3 style="margin:16px 0 4px">Party history (who buys what)</h3><div style="color:var(--mute);font-size:13px;margin-bottom:6px">Choose Party_History.csv or Localwell Sale Product-Level CSV.</div><input type="file" id="histf" accept=".csv,text/csv"><div id="histout"></div>
+    <p style="color:var(--mute);font-size:13px">Products with PTR: <b>${ITEMS.filter(m=>m.ptr!=null).length}</b> / ${ITEMS.length}</p>
+    <button class="big" id="sv" style="background:var(--brand)">Save</button>
+    <p style="color:var(--mute);font-size:13px">Each product has ⭐ 🙈 ⏳ buttons on the catalogue page.</p>`};
   draw();
   b.onchange=e=>{if(e.target.id==='ratef'&&e.target.files[0])rateUpload(e.target.files[0],b.querySelector('#rateout'));if(e.target.id==='histf'&&e.target.files[0])historyUpload(e.target.files[0],b.querySelector('#histout'))};
   b.onclick=async e=>{const t=e.target;let c=false;
@@ -820,8 +820,8 @@ function adminSheet(){
     if(c){draw();return}
     if(t.id==='sv'){CFG.hideZero=b.querySelector('#hz').checked;CFG.minStock=parseInt(b.querySelector('#ms').value)||0;CFG.showStock=b.querySelector('#ss').checked;
       if(!DEMO){const r=await api('/rest/v1/catalog_config?on_conflict=id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'main',value:CFG,updated_at:new Date().toISOString()})});
-        if(!r.ok){toast('Save nahi hua (Catalogue_setup.sql chalayi?)',3500);return}}
-      sortFams();IDX=0;s.remove();render();toast('Save ho gaya')}}}
+        if(!r.ok){toast('Not saved (did you run Catalogue_setup.sql?)',3500);return}}
+      sortFams();IDX=0;s.remove();render();toast('Saved')}}}
 
 /* ---------- boot ---------- */
 function showLogin(){$('app').classList.add('hide');$('loginView').classList.remove('hide');$('loginView').style.display='flex'}
@@ -832,26 +832,26 @@ async function start(){
     if(DEMO){const dp=/party=([^&]+)/.exec(location.search);PROFILE={name:'Demo',role:'party',party:dp?decodeURIComponent(dp[1]):'Demo Medical',smPhone:'9876543210',smName:'Neeraj'}}
     else{let p;try{p=await get('user_profiles?id=eq.'+S.uid+'&select=name,role,active,party,sm_phone,sm_name')}catch(e){p=await get('user_profiles?id=eq.'+S.uid+'&select=name,role,active')}
       if(p[0]){PROFILE={name:p[0].name||'',role:p[0].role,party:p[0].party||'',smPhone:p[0].sm_phone||'',smName:p[0].sm_name||''}}
-      if(!p[0]){$('main').innerHTML='<p style="padding:20px">Login adhoora hai. SIJ se baat karo.</p>';return}
+      if(!p[0]){$('main').innerHTML='<p style="padding:20px">Login not complete. Contact SIJ.</p>';return}
       if(p[0].role==='admin'&&p[0].active){await adminApprove();return}
-      if(!p[0].active){if(p[0].role==='counter'){if(!pinData())await createPin();pendingScreen()}else{$('main').innerHTML='<p style="padding:20px">Ye login band hai. SIJ se baat karo.</p><button class="big alt" onclick="logout()">Logout</button>';bare(true)}return}
-      if(p[0].role!=='party'){$('main').innerHTML='<p style="padding:20px">Ye page party ke order ke liye hai.</p><button class="big alt" onclick="logout()">Logout</button>';bare(true);return}
+      if(!p[0].active){if(p[0].role==='counter'){if(!pinData())await createPin();pendingScreen()}else{$('main').innerHTML='<p style="padding:20px">This login is off. Contact SIJ.</p><button class="big alt" onclick="logout()">Logout</button>';bare(true)}return}
+      if(p[0].role!=='party'){$('main').innerHTML='<p style="padding:20px">This page is for party orders.</p><button class="big alt" onclick="logout()">Logout</button>';bare(true);return}
       bare(false)}
-    if(PROFILE.role==='party'){if(!PROFILE.party){$('main').innerHTML='<p style="padding:20px">Aapki party set nahi hai. SIJ se baat karo.</p>';return}PARTY=PROFILE.party;lsset('sijp_party',PARTY);$('partyBtn').style.pointerEvents='none';if(!pinData())await createPin()}
+    if(PROFILE.role==='party'){if(!PROFILE.party){$('main').innerHTML='<p style="padding:20px">Your shop is not set. Contact SIJ.</p>';return}PARTY=PROFILE.party;lsset('sijp_party',PARTY);$('partyBtn').style.pointerEvents='none';if(!pinData())await createPin()}
     $('ver').innerHTML=esc(VER+' · '+(PROFILE.name||'?')+' ('+(isAdmin()?'ADMIN':PROFILE.role==='party'?'party':'salesman')+') · ')+'<button id="lo" style="text-decoration:underline;color:inherit;font-size:11px">Logout</button>';
-    $('lo').onclick=()=>{if(confirm('Logout karoge to password dobara lagega. Pakka?'))logout()};
+    $('lo').onclick=()=>{if(confirm('If you log out, you need the password again. Sure?'))logout()};
     let c=null;try{c=JSON.parse(lsget('sijp_cat_cache')||'null')}catch(e){}
     if(c&&c.rows&&!DEMO){applyRows(c.rows,c.set,c.cfg,c.pr,c.co);$('admBtn').classList.toggle('hide',!isAdmin());$('modeBtn').classList.toggle('hide',!isAdmin());IDX=0;render();if(!PARTY)partySheet()}
     const cur=FAMS.length?list()[IDX]:null,curKey=cur&&cur.key;
     await loadData();setTimeout(bgSign,300);$('admBtn').classList.toggle('hide',!isAdmin());$('modeBtn').classList.toggle('hide',!isAdmin());
     if(curKey){const L=list();const k=L.findIndex(f=>f.key===curKey);IDX=k>=0?k:0}else IDX=0;
     if(PARTY)await loadRank(PARTY);render(!!curKey);if(!PARTY&&!/nopp/.test(location.search)&&!document.querySelector('.sheet[data-must]'))partySheet();
-  }catch(e){if(e&&e.message==='login')return;$('main').innerHTML='<p style="padding:20px;color:var(--bad)">Net nahi hai ya data nahi aaya. Thodi der baad dobara try karo.</p><button class="big alt" onclick="start()">Dobara try karo</button>'}}
+  }catch(e){if(e&&e.message==='login')return;$('main').innerHTML='<p style="padding:20px;color:var(--bad)">No internet or no data. Try after some time.</p><button class="big alt" onclick="start()">Try again</button>'}}
 function go(d){const n=list().length;if(!n)return;IDX=(IDX+d+n)%n;DIR=d;render()}
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.clr)QUERY='';else CO=b.dataset.co;IDX=0;render()};
 $('prevBtn').onclick=()=>go(-1);$('nextBtn').onclick=()=>go(1);
 $('partyBtn').onclick=partySheet;$('searchBtn').onclick=searchSheet;$('cartBtn').onclick=cartSheet;$('cartbar').onclick=cartSheet;$('admBtn').onclick=adminSheet;
-$('modeBtn').onclick=()=>{ADMVIEW=!ADMVIEW;$('modeBtn').classList.toggle('on',ADMVIEW);sortFams();render(true);toast(ADMVIEW?'Admin tools ON (Net aur buttons dikhenge)':'Admin tools OFF (customer ko dikha sakte ho)')};
+$('modeBtn').onclick=()=>{ADMVIEW=!ADMVIEW;$('modeBtn').classList.toggle('on',ADMVIEW);sortFams();render(true);toast(ADMVIEW?'Admin tools ON (Net and buttons will show)':'Admin tools OFF (safe to show customer)')};
 $('main').addEventListener('click',e=>{
   const z=e.target.closest('[data-zoom]');if(z&&!e.target.closest('.step')){zoomSheet(z.dataset.zoom);return}
   const a=e.target.dataset.a,row=e.target.closest('.row,.card');if(!a||(!row&&!/^(join|nojoin|split|manual)$/.test(a)))return;const id=row&&row.dataset.id,c=CART[id]||0;
@@ -868,7 +868,7 @@ let tx=0,ty=0;$('main').addEventListener('touchstart',e=>{tx=e.touches[0].client
 $('main').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6)go(dx<0?1:-1)},{passive:true});
 document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
 $('swap').onclick=()=>setMode(!SIGNUP);
-$('loginForm').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';$('lgo').disabled=true;try{if(SIGNUP)await signup();else await login($('em').value.trim(),$('pw').value);start()}catch(x){$('lerr').textContent=x.message||'Login nahi hua'}finally{$('lgo').disabled=false}};
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';$('lgo').disabled=true;try{if(SIGNUP)await signup();else await login($('em').value.trim(),$('pw').value);start()}catch(x){$('lerr').textContent=x.message||'Login failed'}finally{$('lgo').disabled=false}};
 /* ===== v3 UI ===== */
 let VIEW=lsget('sijp_view')||'grid',LIVE='',SHOW=24,IO=null;
 const pageRender=render,pageGo=go,baseBar=updateBar;
@@ -880,8 +880,8 @@ function gridRender(keep){
   renderChips();const main=$('main'),top=main.scrollTop,all=gridItems();
   if(!keep)SHOW=24;
   const part=all.slice(0,SHOW);
-  main.innerHTML=all.length?`<div class="ghead"><span>${LIVE?'Khoj ke result':CO?esc(CO):'Saare product'}</span><small>${all.length} item</small></div><div class="grid">${part.map(m=>cardHtml(m,false)).join('')}</div><div id="more" style="height:40px"></div>`
-    :'<div class="empty"><b>🔍</b>Kuch nahi mila.<br>Naam ke 2-3 letter likho ya "Sab" dabao.</div>';
+  main.innerHTML=all.length?`<div class="ghead"><span>${LIVE?'Search result':CO?esc(CO):'All products'}</span><small>${all.length} item</small></div><div class="grid">${part.map(m=>cardHtml(m,false)).join('')}</div><div id="more" style="height:40px"></div>`
+    :'<div class="empty"><b>🔍</b>Nothing found.<br>Type 2-3 letters of name or press "All".</div>';
   main.querySelectorAll('.card').forEach((c,i)=>c.style.animationDelay=keep?'0s':Math.min(i,7)*35+'ms');
   if(keep)main.querySelectorAll('.card').forEach(c=>c.style.animation='none');
   main.scrollTop=keep?top:0;DIR=0;hydrate([{members:part}]);updateBar();
@@ -900,7 +900,7 @@ function fly(from){const to=document.querySelector('#tabbar [data-t=cart]');if(!
   const x=b.left+b.width/2-a.left-a.width/2,y=b.top+8-a.top-a.height/2;
   d.animate([{transform:'none'},{transform:`translate(${x*.5}px,${Math.min(0,y)-70}px) scale(1.1)`},{transform:`translate(${x}px,${y}px) scale(.3)`}],{duration:480,easing:'ease-in'}).onfinish=()=>d.remove()}
 function celebrate(){const d=document.createElement('div');d.className='party-pop';
-  d.innerHTML='<div><div class="tick">✓</div><h2>Order ho gaya!</h2><p style="color:var(--mute)">Dhanyavaad 🙏</p></div>';
+  d.innerHTML='<div><div class="tick">✓</div><h2>Order done!</h2><p style="color:var(--mute)">Dhanyavaad 🙏</p></div>';
   const col=['#0e7c63','#e8590c','#f5b82e','#3b82f6','#ec4899'];
   for(let i=0;i<40;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}%;background:${col[i%5]};animation-delay:${Math.random()*.4}s`;d.appendChild(c)}
   d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),2000)}
@@ -915,14 +915,14 @@ new MutationObserver(()=>{if(!$('sheets').children.length)tabOn('home')}).observ
 let liveT;$('live').oninput=()=>{clearTimeout(liveT);liveT=setTimeout(()=>{LIVE=$('live').value.trim();if(LIVE)CO='';IDX=0;render()},180)};
 $('live').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('chips').addEventListener('click',()=>{LIVE='';$('live').value='';render()});
-$('viewBtn').onclick=()=>{VIEW=VIEW==='grid'?'page':'grid';lsset('sijp_view',VIEW);LIVE='';$('live').value='';IDX=0;render();toast(VIEW==='grid'?'List view':'Ek-ek karke dekho')};
+$('viewBtn').onclick=()=>{VIEW=VIEW==='grid'?'page':'grid';lsset('sijp_view',VIEW);LIVE='';$('live').value='';IDX=0;render();toast(VIEW==='grid'?'List view':'See one by one')};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR){const m=$('mic');m.classList.remove('hide');m.onclick=e=>{e.preventDefault();const r=new SR();r.lang='en-IN';m.classList.add('on');
   r.onresult=ev=>{$('live').value=ev.results[0][0].transcript.replace(/[.?]$/,'');$('live').oninput()};
-  r.onerror=()=>toast('Awaaz samajh nahi aayi, likh ke khojo');r.onend=()=>m.classList.remove('on');try{r.start()}catch(x){m.classList.remove('on')}}}
+  r.onerror=()=>toast('Could not hear. Type to search');r.onend=()=>m.classList.remove('on');try{r.start()}catch(x){m.classList.remove('on')}}}
 /* galat PIN par hilna */
 new MutationObserver(ms=>ms.forEach(x=>{const el=x.target.nodeType===1?x.target:x.target.parentElement,p=el&&el.closest&&el.closest('.pinlock');
-  if(p&&el.tagName==='P'&&/Galat|alag|aasaan/.test(el.textContent)){p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake')}})).observe(document.body,{subtree:true,childList:true});
+  if(p&&el.tagName==='P'&&/Wrong|did not match|too easy/.test(el.textContent)){p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake')}})).observe(document.body,{subtree:true,childList:true});
 applyView();
 
 $('freqBtn').onclick=freqSheet;$('pastBtn').onclick=pastSheet;
@@ -931,7 +931,7 @@ $('freqBtn').onclick=freqSheet;$('pastBtn').onclick=pastSheet;
   if(pinData())await unlock();start()})();
 /* ---------- rang ---------- */
 (function(){const C=[['violet','💜'],['dark','🌙'],['ocean','🌊']];let i=0;try{i=Math.max(0,C.findIndex(c=>c[0]===localStorage.getItem('sij_color')))}catch(e){}
-  const h=document.querySelector('header'),b=document.createElement('button');b.className='ibtn';b.id='colorBtn';b.setAttribute('aria-label','Rang badlo');h.appendChild(b);
+  const h=document.querySelector('header'),b=document.createElement('button');b.className='ibtn';b.id='colorBtn';b.setAttribute('aria-label','Change colour');h.appendChild(b);
   const set=()=>{document.documentElement.dataset.c=C[i][0];b.textContent=C[i][1]};set();
   b.onclick=()=>{i=(i+1)%C.length;set();try{localStorage.setItem('sij_color',C[i][0])}catch(e){}}})();
 </script>
