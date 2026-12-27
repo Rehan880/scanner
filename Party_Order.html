@@ -214,6 +214,26 @@ header .party{background:transparent;font-size:19px;padding:0;border-radius:0}he
 @keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== naya rang ===== */
+html:root,html:root[data-c=violet]{--bg:#f2f2fc;--card:#fff;--ink:#17152e;--mute:#66648a;--line:#e3e2f5;--brand:#5b3df5;--brand2:#a22fd6;--onbrand:#fff;--chip:#e9e7fc;--warn:#b45309;--bad:#d92d52;--ok:#0a8f5b;--shadow:0 10px 30px rgba(70,50,170,.13)}
+html:root[data-c=dark]{color-scheme:dark;--bg:#090b16;--card:#14172a;--ink:#eef0ff;--mute:#989dc4;--line:#272b48;--brand:#6f6bff;--brand2:#b64cf0;--chip:#1e2240;--warn:#ffb86b;--bad:#ff7b96;--ok:#4be3a2;--shadow:0 10px 30px rgba(0,0,0,.55)}
+html:root[data-c=ocean]{--bg:#eef6fd;--card:#fff;--ink:#0b1b33;--mute:#546a85;--line:#d9e8f6;--brand:#0a63e6;--brand2:#0099c6;--chip:#e1eefb;--shadow:0 10px 30px rgba(10,80,170,.13)}
+body{background:radial-gradient(120% 45% at 50% 0,color-mix(in srgb,var(--brand) 13%,transparent),transparent 70%) fixed,var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,var(--brand),var(--brand2),var(--brand));background-size:220% 100%;animation:sheen 12s ease-in-out infinite;box-shadow:0 10px 28px color-mix(in srgb,var(--brand) 35%,transparent)}
+@keyframes sheen{50%{background-position:100% 0}}
+.plus,.big:not(.alt),.chip.on{background:linear-gradient(120deg,var(--brand),var(--brand2))!important;color:#fff!important;border-color:transparent!important}
+.card{border:1px solid var(--line);box-shadow:var(--shadow)}
+.sfield,#viewBtn{box-shadow:var(--shadow);border-width:1px}
+#tabbar{background:color-mix(in srgb,var(--card) 80%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+#tabbar button.on{background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--brand)}
+.apic{width:54px;height:54px;object-fit:contain;background:#fff;border-radius:12px;flex:none}.apic.none{display:flex;align-items:center;justify-content:center;font-size:10px;color:#777;border:1px dashed #bbb;text-align:center}
+.ahead{display:flex;gap:12px;align-items:center}.ahead small{display:block;color:var(--mute)}
+.fl{display:block;font-size:12px;color:var(--mute);margin-top:10px}.fl .search{margin-top:3px;font-size:16px;color:var(--ink)}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.side{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:13px}
+.side .apic{width:100%;height:120px}.side small{color:var(--mute)}.side em{font-style:normal;font-weight:800;color:var(--mute)}.side.on{border-color:var(--brand)}.side.on em{color:var(--brand)}
+.ck{display:flex;gap:10px;align-items:center}.ck input{width:22px;height:22px}.dp{padding:10px 0;border-top:1px solid var(--line)}
+.big.danger{color:var(--bad)!important}
+.pit{padding:9px 0;border-top:1px solid var(--line)}.pit small{color:var(--mute)}.pbt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pbt button{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
 </style>
 </head><body>
 <div id="loginView" class="hide" style="flex:1;display:flex">
@@ -250,7 +270,7 @@ header .party{background:transparent;font-size:19px;padding:0;border-radius:0}he
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 "use strict";
-const VER='party order v3 · 25 Dec 2026';
+const VER='party order v5 · 27 Dec 2026';
 const SBU='https://rgilkxycbiuaxrznihej.supabase.co',KEY='sb_publishable_INKIJTUdWemjzL5h0ezidA_tf04Zyv8';
 const DEMO=/[?&]demo/.test(location.search);
 const PARTIES=[];
@@ -346,18 +366,23 @@ async function loadData(){
   applyRows(rows,set,cfg,prs,cos)}
 function sizeKey(m){const x=((m.size||'')+' '+m.name).match(SZ);return x?x[0].toLowerCase().replace(/\s+/g,'').replace(/gms?$/,'g').replace(/ltr$|lt$/,'l'):''}
 function dedupe(){
-  const g={};ITEMS.forEach(m=>{m.dups=[];m.merged=false;const k=(m.company+'|'+baseName(m.name,m.size)).toLowerCase().replace(/[^a-z0-9|]/g,'');const z=sizeKey(m);(g[k]=g[k]||{})[z]=(g[k][z]||[]).concat(m)});
+  const g={};ITEMS.forEach(m=>{if(m.raw){Object.assign(m,m.raw);delete m.raw}m.dups=[];m.merged=false;const own=m.hide||/^(solo:|=)/.test(m.fam||'');const k=(m.company+'|'+baseName(m.name,m.size)).toLowerCase().replace(/[^a-z0-9|]/g,'')+(own?'|'+m.id:'');const z=sizeKey(m);(g[k]=g[k]||{})[z]=(g[k][z]||[]).concat(m)});
   Object.values(g).forEach(sz=>{
     const keys=Object.keys(sz),sized=keys.filter(x=>x);
     if(sz['']&&sized.length===1)sz[sized[0]]=sz[sized[0]].concat(sz['']),delete sz[''];
     Object.values(sz).forEach(a=>{if(a.length<2)return;a.sort((x,y)=>(!!y.photo-!!x.photo)||(y.qty-x.qty));const p=a[0];
-      p.qty=a.reduce((s,m)=>s+Math.max(0,m.qty),0);['ptr','scheme','net','mrp'].forEach(k=>{if(p[k]==null||p[k]===''){const o=a.find(x=>x[k]!=null&&x[k]!=='');if(o)p[k]=o[k]}});if(!p.size)p.size=(a.find(m=>m.size)||{}).size||'';a.slice(1).forEach(o=>{o.merged=true;p.dups.push(o)})})})}
+      keepRaw(p);p.qty=a.reduce((s,m)=>s+Math.max(0,m.qty),0);['ptr','scheme','net','mrp'].forEach(k=>{if(p[k]==null||p[k]===''){const o=a.find(x=>x[k]!=null&&x[k]!=='');if(o)p[k]=o[k]}});if(!p.size)p.size=(a.find(m=>m.size)||{}).size||'';a.slice(1).forEach(o=>{o.merged=true;p.dups.push(o)})})})
+  ITEMS.forEach(m=>{if(m.merged||m.hide||!/^=/.test(m.fam||''))return;let t=ITEMS.find(x=>x.id===m.fam.slice(1)),n=0;
+    while(t&&n++<9){if(t.merged)t=ITEMS.find(x=>x.dups.includes(t));else if(/^=/.test(t.fam||''))t=ITEMS.find(x=>x.id===t.fam.slice(1));else break}
+    if(!t||t===m||t.merged||t.hide)return;keepRaw(t);t.qty=Math.max(0,t.qty)+Math.max(0,m.qty);['ptr','scheme','net','mrp'].forEach(k=>{if(t[k]==null||t[k]==='')t[k]=m[k]});
+    m.merged=true;t.dups.push(m,...m.dups);m.dups=[]})}
+function keepRaw(m){if(!m.raw)m.raw={qty:m.qty,ptr:m.ptr,scheme:m.scheme,net:m.net,mrp:m.mrp,size:m.size}}
 function isAdmin(){return PROFILE.role==='admin'}
 function tools(){return isAdmin()&&ADMVIEW}
 function visible(m){if(m.merged)return false;if(tools())return true;if(m.hide)return false;if(isAdmin())return true;if(CFG.hideZero&&m.qty<=0)return false;if(CFG.minStock>0&&m.qty<CFG.minStock)return false;return true}
 function buildFams(){
   const map={};
-  ITEMS.filter(m=>!m.merged).forEach(m=>{const nm=m.fam||baseName(m.name,m.size);const k=m.fam?'f|'+nm.toLowerCase().replace(/[^a-z0-9]/g,''):(m.company+'|'+nm).toLowerCase().replace(/[^a-z0-9|]/g,'');(map[k]=map[k]||{key:k,name:nm,company:m.company,members:[]}).members.push(m)});
+  ITEMS.filter(m=>!m.merged).forEach(m=>{const fm=/^(solo:|=)/.test(m.fam||'')?'':m.fam,solo=/^solo:/.test(m.fam||'');const nm=fm||baseName(m.name,m.size);const k=solo?'s|'+m.id:fm?'f|'+nm.toLowerCase().replace(/[^a-z0-9]/g,''):(m.company+'|'+nm).toLowerCase().replace(/[^a-z0-9|]/g,'');(map[k]=map[k]||{key:k,name:nm,company:m.company,members:[]}).members.push(m)});
   FAMS=Object.values(map);
   FAMS.forEach(f=>{f.tok=new Set(toks(f.name));f.cn=f.company.toLowerCase().replace(/[^a-z0-9]/g,'');f.members.sort((a,b)=>sizeNum(a.size||a.name)-sizeNum(b.size||b.name)||a.name.localeCompare(b.name))});
   sortFams()}
@@ -904,5 +929,10 @@ $('freqBtn').onclick=freqSheet;$('pastBtn').onclick=pastSheet;
 (async function(){if(!DEMO){try{S=JSON.parse(lsget('sijp_cat_sess')||'null')}catch(e){S=null}
   if(!(S&&S.rt&&S.exp)){S=null;showLogin();return}}
   if(pinData())await unlock();start()})();
+/* ---------- rang ---------- */
+(function(){const C=[['violet','💜'],['dark','🌙'],['ocean','🌊']];let i=0;try{i=Math.max(0,C.findIndex(c=>c[0]===localStorage.getItem('sij_color')))}catch(e){}
+  const h=document.querySelector('header'),b=document.createElement('button');b.className='ibtn';b.id='colorBtn';b.setAttribute('aria-label','Rang badlo');h.appendChild(b);
+  const set=()=>{document.documentElement.dataset.c=C[i][0];b.textContent=C[i][1]};set();
+  b.onclick=()=>{i=(i+1)%C.length;set();try{localStorage.setItem('sij_color',C[i][0])}catch(e){}}})();
 </script>
 </body></html>
