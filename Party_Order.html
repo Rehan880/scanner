@@ -270,7 +270,7 @@ header{background:linear-gradient(120deg,var(--brand),var(--brand2),var(--brand)
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 "use strict";
-const VER='party order v7 · 28 Dec 2026';
+const VER='party order v8 · 28 Dec 2026';
 const SBU='https://rgilkxycbiuaxrznihej.supabase.co',KEY='sb_publishable_INKIJTUdWemjzL5h0ezidA_tf04Zyv8';
 const DEMO=/[?&]demo/.test(location.search);
 const PARTIES=[];
@@ -713,13 +713,16 @@ function sendOrder(sheet){
   const canPdf=!!(pf&&navigator.canShare&&navigator.canShare({files:[pf]}));
   const body=sheet.querySelector('.body');
   body.onchange=null;
+  const saved=saveOrder(PARTY,id,L,false);
   body.innerHTML=`<h2 style="margin-top:0">Send in 2 steps</h2><p style="color:var(--mute)">${esc(PARTY)} · ${L.length} item · ${esc(id)}</p>
+    <p id="ost" style="font-weight:700">Saving your order…</p>
     <button class="big" id="s1" ${num?'':'disabled'}>1. ${esc(sm)} : send message</button>${num?'':'<p class="err">Salesman number is not set. Tell SIJ.</p>'}
     <button class="big" id="s2" ${pdf?'':'disabled'}>2. Send PDF</button>
     <p style="color:var(--mute)">${canPdf?'After pressing PDF choose WhatsApp, then choose <b>'+esc(sm)+'</b> (after the message, it shows at the top of the list).':pdf?'PDF will download. Open WhatsApp chat of '+esc(sm)+' and attach it with 📎.':'PDF could not be made. Send the message, that is enough.'}</p>
     <button class="big alt" id="newo" disabled>Done, new order</button><button class="big alt" id="back">Back (keep order)</button><button class="big alt" id="csvb" style="background:transparent">CSV file (only if salesman asks)</button>`;
+  saved.then(ok=>{const t=body.querySelector('#ost');if(t)t.textContent=ok?'✅ SIJ has got your order. Now send it to the salesman.':'⚠️ No internet. Order will go to SIJ when internet is back.'});
   let logged=false;
-  const mark=b=>{b.classList.add('done');if(!b.textContent.startsWith('✓'))b.textContent='✓ '+b.textContent;body.querySelector('#newo').disabled=false;
+  const mark=b=>{b.classList.add('done');if(!b.textContent.startsWith('✓'))b.textContent='✓ '+b.textContent;body.querySelector('#newo').disabled=false;saveOrder(PARTY,id,L,true);
     if(logged)return;logged=true;const log=orderLog();log.unshift({id,n:L.length,t:when,lines:L.map(({m,q})=>[m.id,q])});lsset('sijp_orders',JSON.stringify(log.slice(0,30)))};
   const share=async f=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Order '+PARTY});return true}}catch(e){if(e&&e.name==='AbortError')return false}
     download(f,f.name);toast('File downloaded. Attach it in WhatsApp with 📎.',5000);return true};
@@ -727,7 +730,7 @@ function sendOrder(sheet){
   body.querySelector('#s2').onclick=async e=>{const b=e.currentTarget;if(await share(pf))mark(b)};
   body.querySelector('#csvb').onclick=()=>share(csv);
   body.querySelector('#back').onclick=()=>sheet.remove();
-  body.querySelector('#newo').onclick=()=>{CART={};NOTES={};saveNotes();saveCart();sheet.remove();updateBar();render();toast('Order done ✅')}}
+  body.querySelector('#newo').onclick=()=>{endOrder();CART={};NOTES={};saveNotes();saveCart();sheet.remove();updateBar();render();toast('Order done ✅')}}
 function zoomSheet(id){const m=ITEMS.find(x=>x.id===id);if(!m||!m.photo)return;const s=openSheet(esc(m.size||m.name),`<div class="hero" style="max-height:70vh">${imgT(m.photo)}</div><p style="text-align:center"><b>${esc(m.name)}</b></p>`);hydrate([{members:[m]}])}
 async function upsert(table,rows,conf){if(DEMO)return true;
   for(let i=0;i<rows.length;i+=200){const r=await api('/rest/v1/'+table+'?on_conflict='+(conf||'product_id'),{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows.slice(i,i+200))});if(!r.ok)return false}return true}
@@ -834,10 +837,10 @@ async function start(){
       if(p[0]){PROFILE={name:p[0].name||'',role:p[0].role,party:p[0].party||'',smPhone:p[0].sm_phone||'',smName:p[0].sm_name||''}}
       if(!p[0]){$('main').innerHTML='<p style="padding:20px">Login not complete. Contact SIJ.</p>';return}
       if(p[0].role==='admin'&&p[0].active){await adminApprove();return}
-      if(!p[0].active){if(p[0].role==='counter'){if(!pinData())await createPin();pendingScreen()}else{$('main').innerHTML='<p style="padding:20px">This login is off. Contact SIJ.</p><button class="big alt" onclick="logout()">Logout</button>';bare(true)}return}
+      if(!p[0].active){if(p[0].role==='counter'){setTimeout(()=>flushOrders(),3000);if(!pinData())await createPin();pendingScreen()}else{$('main').innerHTML='<p style="padding:20px">This login is off. Contact SIJ.</p><button class="big alt" onclick="logout()">Logout</button>';bare(true)}return}
       if(p[0].role!=='party'){$('main').innerHTML='<p style="padding:20px">This page is for party orders.</p><button class="big alt" onclick="logout()">Logout</button>';bare(true);return}
       bare(false)}
-    if(PROFILE.role==='party'){if(!PROFILE.party){$('main').innerHTML='<p style="padding:20px">Your shop is not set. Contact SIJ.</p>';return}PARTY=PROFILE.party;lsset('sijp_party',PARTY);$('partyBtn').style.pointerEvents='none';if(!pinData())await createPin()}
+    if(PROFILE.role==='party'){if(!PROFILE.party){$('main').innerHTML='<p style="padding:20px">Your shop is not set. Contact SIJ.</p>';return}PARTY=PROFILE.party;lsset('sijp_party',PARTY);$('partyBtn').style.pointerEvents='none';setTimeout(()=>flushOrders(),3000);if(!pinData())await createPin()}
     $('ver').innerHTML=esc(VER+' · '+(PROFILE.name||'?')+' ('+(isAdmin()?'ADMIN':PROFILE.role==='party'?'party':'salesman')+') · ')+'<button id="lo" style="text-decoration:underline;color:inherit;font-size:11px">Logout</button>';
     $('lo').onclick=()=>{if(confirm('If you log out, you need the password again. Sure?'))logout()};
     let c=null;try{c=JSON.parse(lsget('sijp_cat_cache')||'null')}catch(e){}
@@ -934,5 +937,27 @@ $('freqBtn').onclick=freqSheet;$('pastBtn').onclick=pastSheet;
   const h=document.querySelector('header'),b=document.createElement('button');b.className='ibtn';b.id='colorBtn';b.setAttribute('aria-label','Change colour');h.appendChild(b);
   const set=()=>{document.documentElement.dataset.c=C[i][0];b.textContent=C[i][1]};set();
   b.onclick=()=>{i=(i+1)%C.length;set();try{localStorage.setItem('sij_color',C[i][0])}catch(e){}}})();
+/* ---------- order server par ---------- */
+const oq=()=>{try{return JSON.parse(lsget('sij_oq')||'{}')}catch(e){return{}}};
+const newUid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+function curOrder(party){let c=null;try{c=JSON.parse(lsget('sij_cur')||'null')}catch(e){}
+  if(!c||c.party!==party||Date.now()-c.t>43200000)c={uid:newUid(),party,t:Date.now()};lsset('sij_cur',JSON.stringify(c));return c}
+const endOrder=()=>lsset('sij_cur','null');
+let CHAIN=Promise.resolve();
+const flushOrders=()=>CHAIN=CHAIN.then(doFlush,doFlush);
+async function doFlush(){
+  if(DEMO)return true;let ok=true;
+  for(const [uid,p] of Object.entries(oq())){
+    try{let r=await rpcA('sij_save_order',p.body);
+      if(r==='closed'){const u=newUid();try{const c=JSON.parse(lsget('sij_cur')||'null');if(c&&c.uid===uid){c.uid=u;lsset('sij_cur',JSON.stringify(c))}}catch(e2){}r=await rpcA('sij_save_order',Object.assign({},p.body,{p_id:u}))}
+      const q=oq();if(q[uid]&&q[uid].v===p.v){delete q[uid];lsset('sij_oq',JSON.stringify(q))}}
+    catch(e){ok=false}}
+  return ok}
+async function saveOrder(party,ref,L,wa){
+  const c=curOrder(party),q=oq(),old=q[c.uid];
+  q[c.uid]={v:Date.now()+Math.random(),body:{p_id:c.uid,p_ref:ref,p_party:party,p_wa:!!wa||!!(old&&old.body.p_wa),
+    p_items:L.map(({m,q})=>({id:m.id,name:m.lw||m.name,q,note:NOTES[m.id]||''}))}};
+  lsset('sij_oq',JSON.stringify(q));return flushOrders()}
+addEventListener('online',()=>flushOrders());setInterval(()=>{if(Object.keys(oq()).length)flushOrders()},30000);
 </script>
 </body></html>
